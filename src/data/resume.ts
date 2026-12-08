@@ -8,6 +8,12 @@ export interface ExperienceEntry {
   bullets: string[];
 }
 
+/** One independent project. Shares the bullet treatment with a role. */
+export interface ProjectEntry {
+  title: string;
+  bullets: string[];
+}
+
 /** A degree, its institution, and the two numbers worth showing next to it. */
 export interface EducationEntry {
   degree: string;
@@ -24,62 +30,88 @@ export interface EducationEntry {
 export type SkillGroups = Record<string, string[]>;
 
 export const skills: SkillGroups = {
-  "Data Analysis & Visualization": [
-    "Dashboard Building",
-    "Data Visualization",
-    "KPI Frameworks",
+  "Languages & Querying": ["SQL (Snowflake, ClickHouse, Trino, Spark, Dune)"],
+  "Data & Pipelines": [
+    "DBT",
+    "Polars",
+    "Pandas",
+    "Numpy",
+    "DuckDB",
+    "Parquet",
+    "materialized views",
+    "ETL/ELT pipeline design",
+    "event streaming",
   ],
-  "Data Engineering": [
-    "Schema Modelling",
-    "Data Pipelines",
-    "ClickHouse",
-    "Snowflake",
+  Analysis: [
+    "Root-cause & reconciliation analysis",
+    "financial/incentive modeling",
+    "data-quality monitoring",
+    "cohort analysis",
+    "triage analysis",
   ],
-  "Machine Learning": [
-    "Clustering",
-    "Anomaly Detection",
-    "Regression Analysis",
+  "Visualization & Tools": [
+    "Dune",
+    "Superset",
+    "Plotly",
+    "Cube",
+    "Litestar",
+    "Figma",
   ],
-};
-
-export const stack: SkillGroups = {
-  Languages: ["Python", "SQL", "TypeScript"],
-  Libraries: ["Pandas", "Polars", "Git", "Linux", "SciKit Learn"],
-  Infra: ["DBT", "Git", "Linux"],
-  Visualization: ["Matplotlib", "Dune", "Superset", "Looker"],
+  Other: [
+    "Technical documentation",
+    "incident alerting",
+    "cross-functional & external stakeholder communication",
+    "technical training",
+  ],
 };
 
 export const experience: ExperienceEntry[] = [
   {
-    role: "Data Lead",
-    company: "Swell Network (Remote - Sydney Time)",
+    role: "Data and Analytics Lead",
+    company: "Swell Network",
     period: "Apr 2024 — Feb 2026",
     bullets: [
-      "Built and automated a scalable ClickHouse SQL + Python pipeline ingesting data from 150+ DeFi integrations, powering real-time user portfolio monitoring, vault KPIs, and exit liquidity health monitoring.",
-      "Developed ML framework using k-Means Clustering, DBSCAN, and Louvain Community Detection to detect, flag, and penalize exploitative user behavior.",
-      "Investigated a falsely marketed integration that was later rug-pulled, flagging the returns as fake based on existing liquidity and yield dynamics and escalating to the Strategy Team with a recommendation to block the integration.",
-      "Drove $500M in protocol inflows by identifying outliers in liquidity concentration on Ethereum through on-chain analysis.",
-      "Produced monthly summaries and technical documentation for Operations and Marketing Teams, cutting operational costs by 25% and reducing Mean Ticket Resolution time from 2+ days to 4 hours.",
-      "Implemented HyperNative Risk Alerting Framework on suspicious liquidity movements, contract deployments, and code upgrades on partner integrations, providing operational risk coverage for Vault products.",
+      "Owned Python backend services serving real-time balance and yield data to a billion-dollar asset management platform's user-facing portfolio pages.",
+      "Reindexed two years of historical integration data onto a new suite of indexing pipelines in 3 months, reducing p90 integration onboarding time by 78.6% (from 2 weeks to 3 days), with 75% of integrations shipping within 24 hours.",
+      "Built a competitor intelligence pipeline, breaking down the yield strategies and liquidity-aware liquidation risk of 5 competitor Vault infrastructure products (Hyperbeat, Felix, Hyperlend, Harmonix, Kinetiq).",
+      "Designed a standardized schema to combine data of 150+ DeFi integrations from 3 Lending protocols, 5 AMMs and 3 Yield Trading protocols, utilized by the Strategy team for allocation parameter optimization of earn Vaults.",
+      "Built and maintained a suite of Reporting and Risk dashboards consumed by Strategy, Marketing, and Operations.",
+      "Built an in-house CRM engine ingesting wallet labels for 5000+ wallets from Arkham, DeBank, Etherscan, Nansen and Twitter Data extraction.",
     ],
   },
   {
-    role: "Research Data Analyst",
-    company: "PYOR (Remote - Bengaluru)",
-    period: "Oct 2022 — Oct 2024",
+    role: "Data Analyst",
+    company: "PYOR",
+    period: "Nov 2022 — Apr 2024",
     bullets: [
-      "Devised a quantitative analysis framework with Cohort Segmentation to evaluate ROI and user retention of $75M+ expenditure in Arbitrum DAO grants.",
-      "Built automated dbt pipelines transforming raw blockchain data into standardized growth and revenue KPIs and metrics, generating $130K in ARR.",
-      "Deployed high-traffic Dune Analytics dashboards to monitor LRT liquidity and peg health, translating ecosystem visibility into $150K in DAO grants acquired.",
+      "Led a cross-functional team of 6 (analysts, engineers) to present an incentive-efficacy report to Arbitrum DAO, covering 200+ programs.",
+      "Led a cross-functional team of 3 (analysts, engineers) to design and deploy dashboard tracking growth of Real-World Assets in Arbitrum.",
+      "Built a control-group and metric-normalization methodology to isolate program-driven growth from a gas parameter driven growth.",
+      "Ran recurring internal training sessions on onchain data fundamentals and EVM data event-log parsing for the wider analytics team.",
+      "Maintained the DBT models and macros powering the company's core data product.",
     ],
   },
   {
-    role: "Freelance Data Analyst",
-    company: "Independent (Remote - Bengaluru)",
-    period: "Jul 2021 — Oct 2022",
+    role: "Data Analyst",
+    company: "Flipside",
+    period: "Jul 2021 — Sep 2022",
     bullets: [
-      "Built the Anchor Protocol Risk Monitoring dashboard, detected unsustainable borrows beyond thresholds, and flagged systemic risk signals months before the eventual collapse.",
-      "Automated the RociFi Credit Risk Reports, delivering daily updates on system health and borrow activity.",
+      "Analyzed Anchor Protocol lending dynamics and identified a structural funding imbalance roughly 6 months before a Terra ecosystem collapse.",
+      "Devised a SQL-based recommendation workflow to suggest 10 activity-rich wallets daily, to populate NEAR portfolio dashboard defaults.",
+      "Published Quantitative analysis on the depeg of bLUNA and bETH, and how TFL stepped into defending the Peg using on-chain trading data.",
+    ],
+  },
+];
+
+export const projects: ProjectEntry[] = [
+  {
+    title: "Independent Project - Polymarket Analytics",
+    bullets: [
+      "Built a six-signal composite scoring framework (P90 anomaly scores replacing z-scores for skewed data) over 1.03 billion trades, back-tested on 3 publicly reported insider cases with all 9 known wallets ranked in the top 5%.",
+      "Rebuilt the Polymarket position ledger from scratch by reverse-engineering Solidity contracts and detecting 5 transaction types missed by existing datasets, expanding position coverage from 16M to 183M (+1,043%) and cutting material negative balances (< -1 share) from ~85K to 2 (-99.99%).",
+      "Built an event-streaming architecture (per-exchange services normalizing trade events into a standard schema, consumed by a Parquet sink) to support downstream automation and strategy backtesting.",
+      "Built a trading engine for arbitrage across Polymarket and Hyperliquid: dual-venue execution clients with standardized order quantization, IOC/FAK pair execution and a fill ledger with repair-or-unwind for single-side exposure.",
+      "Built a Docker sandbox to run automated feedback loops leveraging Opencode and Pi agentic harnesses to optimize Arbitrage Bot.",
     ],
   },
 ];
