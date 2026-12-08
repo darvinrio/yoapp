@@ -1,6 +1,7 @@
 ---
 import { Image } from "astro:assets";
 import { visualizations } from "../data/visualizations";
+import XIcon from "./icons/XIcon.astro";
 
 const MONTHS = [
   "Jan",
@@ -183,6 +184,18 @@ sortedVisualizations.forEach((viz, index) => {
                         </li>
                       ))}
                     </ul>
+                  )}
+                  {viz.tweetUrl && (
+                    <a
+                      href={viz.tweetUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label="View tweet for this visualization"
+                      class="mt-3 inline-flex items-center gap-1.5 font-mono text-meta uppercase tracking-[0.12em] text-ink-faint transition-colors hover:text-ink"
+                    >
+                      <XIcon class="h-3.5 w-3.5 fill-current" />
+                      View on X
+                    </a>
                   )}
                 </figcaption>
               </figure>
