@@ -1,0 +1,117 @@
+---
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  type?: "website" | "article";
+  publishedTime?: Date;
+  structuredData?: object[];
+}
+
+const {
+  title,
+  description = "Analytics Engineer with 4 years of blockchain data experience. On-chain data, prediction markets, open research.",
+  image = "/og.png",
+  type = "website",
+  publishedTime,
+  structuredData = [],
+} = Astro.props;
+
+const SITE_NAME = "maybeYonas";
+const TWITTER_SITE = "@maybeYonas";
+
+const pageTitle = title
+  ? `${title} · ${SITE_NAME}`
+  : `${SITE_NAME} — Analytics Engineer`;
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const imageURL = new URL(image, Astro.site);
+---
+
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width" />
+<script is:inline>
+  // Blocking, render-critical: must run before first paint or dark-mode users
+  // see a white flash. Applies both persisted classes to <html> up front.
+  (() => {
+    const root = document.documentElement;
+    const theme = localStorage.getItem("theme");
+    const prefersDark = window.matchMedia(
+      "(prefers-color-scheme: dark)",
+    ).matches;
+    root.classList.toggle(
+      "dark",
+      theme === "dark" || (theme !== "light" && prefersDark),
+    );
+    root.classList.toggle(
+      "font-bricolage",
+      localStorage.getItem("displayFont") === "bricolage",
+    );
+  })();
+</script>
+<meta name="generator" content={Astro.generator} />
+<title>{pageTitle}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonicalURL} />
+<meta property="og:title" content={pageTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:type" content={type} />
+<meta property="og:url" content={canonicalURL} />
+<meta property="og:image" content={imageURL} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={pageTitle} />
+<meta property="og:site_name" content={SITE_NAME} />
+{
+  type === "article" && publishedTime && (
+    <meta
+      property="article:published_time"
+      content={publishedTime.toISOString()}
+    />
+  )
+}
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={pageTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={imageURL} />
+<meta name="twitter:site" content={TWITTER_SITE} />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link
+  rel="icon"
+  type="image/x-icon"
+  href="/favicon.ico"
+  sizes="16x16 32x32 48x48"
+/>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<!-- Literal hex, not a token: a meta tag is read by the UA before any
+     stylesheet resolves, so there is no custom property to read here. Both
+     values are --color-surface for the theme they name. -->
+<meta
+  name="theme-color"
+  media="(prefers-color-scheme: light)"
+  content="#fafafa"
+/>
+<meta
+  name="theme-color"
+  media="(prefers-color-scheme: dark)"
+  content="#18181b"
+/>
+<link
+  rel="preload"
+  href="/fonts/merriweather-latin-300.woff2"
+  as="font"
+  type="font/woff2"
+  crossorigin
+/>
+<link
+  rel="preload"
+  href="/fonts/jetbrains-mono-latin-400.woff2"
+  as="font"
+  type="font/woff2"
+  crossorigin
+/>
+{
+  structuredData.map((node) => (
+    <script type="application/ld+json" set:html={JSON.stringify(node)} />
+  ))
+}
