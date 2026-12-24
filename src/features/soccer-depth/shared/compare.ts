@@ -299,18 +299,3 @@ export function getScoreStretches(meta: GameMeta): CompareScoreStretch[] {
   add(phases.fullTime);
   return stretches;
 }
-
-/** Running home/away goal score at a given second (all goals in order). */
-export function scoreAt(
-  meta: GameMeta,
-  sec: number,
-): { home: number; away: number } {
-  let home = 0;
-  let away = 0;
-  for (const event of meta.events) {
-    if (event.type !== "GOAL" || event.t_sec > sec) continue;
-    if (event.side === "home") home += 1;
-    else if (event.side === "away") away += 1;
-  }
-  return { home, away };
-}

@@ -2,3 +2,5 @@ dist
 node_modules
 package-lock.json
 bun.lockb
+
+src/features/soccer-depth/data/processed

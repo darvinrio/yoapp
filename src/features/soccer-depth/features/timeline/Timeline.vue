@@ -119,9 +119,9 @@ const items = computed<TimelineItem[]>(() => {
 
 .event-row {
   display: grid;
-  grid-template-columns: var(--timeline-minute-width) var(
-      --timeline-tick-size
-    ) minmax(0, 1fr) auto;
+  grid-template-columns:
+    var(--timeline-minute-width) var(--timeline-tick-size)
+    minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--timeline-row-gap);
   width: 100%;

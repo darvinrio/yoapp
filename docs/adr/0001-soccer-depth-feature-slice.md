@@ -27,7 +27,7 @@ route shell:
 | Slice root    | `src/features/soccer-depth/` (pages, features, shared, stores, charts, data, `style.css`)                                                                                                 |
 | Vue wiring    | `@astrojs/vue` with `appEntrypoint: ./src/features/soccer-depth/app/entry.ts` installing Pinia                                                                                            |
 | Mounting      | `client:only="vue"` inside `.soccer-depth-root` (`data-soccer-depth-root`), full-bleed                                                                                                    |
-| Data          | Copy `../pm-soccer-depth/data/processed/` (8 files) to `src/features/soccer-depth/data/processed/`; served at `/soccer-depth/data` in dev and copied to `dist/soccer-depth/data` on build |
+| Data          | Copy `../pm-soccer-depth/data/processed/` (9 files) to `src/features/soccer-depth/data/processed/`; served at `/soccer-depth/data` in dev and copied to `dist/soccer-depth/data` on build |
 | Theme         | Synced from the site `html.dark` class via a `MutationObserver`; source palettes applied to the feature root only                                                                         |
 | Visuals entry | "Interactive" link block above the gallery on `/visualizations`; no Navbar change                                                                                                         |
 
@@ -65,7 +65,7 @@ sniffing. Public exports for the route shells live in
   it, and theme variables are never written to `document.documentElement`.
 - Site Navbar stays `z-50`; the feature TopBar keeps
   `--timeline-slider-sticky-z-index: 10` and sticks below the site navbar
-  (61px offset, task 5).
+  (`--site-navbar-height`: 61px mobile / 69px desktop, measured).
 - Fonts are self-hosted: Archivo Variable via `@fontsource-variable/archivo`
   imported only by the slice; mono uses the site's self-hosted JetBrains Mono.
 - Function before theme, one dependency group per task (spec 011 tasks 1–7);
@@ -75,6 +75,13 @@ sniffing. Public exports for the route shells live in
 ## Verification
 
 - `bun dev`: both routes render inside site navbar/footer; `/` unchanged.
-- `bun build` and `bunx vue-tsc --noEmit` pass.
-- Later tasks add: data checks against `dist/soccer-depth/data`, light/dark and
-  mobile browser checks, theme-toggle isolation, and MP4 export checks.
+- `bun run build` and `bunx vue-tsc --noEmit` pass; `bun format` leaves no diff.
+- `bun preview` after build: `/soccer-depth/data/*` files exist in
+  `dist/soccer-depth/data` and both routes hydrate from them.
+- Browser checks (light + dark + mobile): both soccer-depth routes and
+  `/visualizations`; deep links (`?game=&outcome=&t=`) restore state; site
+  theme toggle updates the feature live without writing vars on `<html>`;
+  mobile rail drawer opens; compare interactions run; no console/network
+  errors and no third-party runtime requests.
+- No `pm-soccer-depth` or third-party runtime references in source or `dist`
+  (spec/ADR prose excepted).
