@@ -25,6 +25,8 @@
     "@vercel/speed-insights": "^2.1.1",
     "astro": "7.5.2",
     "husky": "^9.1.7",
+    "hyparquet": "^1.35.3",
+    "hyparquet-compressors": "^1.1.5",
     "katex": "^0.17.0",
     "pinia": "^4.1.1",
     "rehype-katex": "^7.0.1",
