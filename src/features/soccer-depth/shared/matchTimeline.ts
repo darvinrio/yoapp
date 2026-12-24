@@ -1,4 +1,4 @@
-import { LABELS, PLAYBACK_COLORS } from "./constants";
+import { COMPARE_PATH, DEPTH_PATH, LABELS, PLAYBACK_COLORS } from "./constants";
 import {
   formatClock,
   getPhaseTimes as getCompletePhaseTimes,
@@ -224,7 +224,7 @@ export function getRouteHrefs(state: RouteHrefsInput): {
     t: Math.round(state.t),
   };
   return {
-    depthHref: routeHref("/", routeState),
-    compareHref: routeHref("/compare", routeState),
+    depthHref: routeHref(DEPTH_PATH, routeState),
+    compareHref: routeHref(COMPARE_PATH, routeState),
   };
 }

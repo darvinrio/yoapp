@@ -1,5 +1,8 @@
 import type { Outcome } from "./types";
 
+export const DEPTH_PATH = "/soccer-depth/all-venue";
+export const COMPARE_PATH = "/soccer-depth/compare";
+
 export const APP_TITLE = "Match Depth";
 export const APP_TAGLINE =
   "Prediction-market order books, replayed against the match clock.";

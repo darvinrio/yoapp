@@ -1,111 +1,334 @@
 <script setup lang="ts">
-// Data probe for /soccer-depth/all-venue (spec 011, task 2).
-// Fetches the processed index, loads the first game's meta + home.parquet,
-// and renders the game list, meta summary, and parquet row count.
-// The full depth visualizer replaces this in task 3.
-import { onMounted, ref } from "vue";
-import { loadGameMeta, loadProcessedIndex } from "../data/gameLoader";
-import { outcomeLoader } from "../data/parquetLoader";
-import type { GameMeta, GameSummary, OutcomeFrame } from "../shared/types";
+// All-venue match depth page (spec 011, task 3). Extracted from the source
+// app's App.vue depth branch; route sniffing removed (this component only
+// mounts on /soccer-depth/all-venue). Theme is applied to the feature root
+// only, temporarily following prefers-color-scheme; the site .dark adapter
+// replaces this in task 5.
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import {
+  APP_TAGLINE,
+  APP_TITLE,
+  DEFAULT_OUTCOME,
+  DEPTH_SECTION_LINKS,
+  FOOTER_NOTE,
+  LABELS,
+  PLAYBACK_COLORS,
+  SPEEDS,
+} from "../shared/constants";
+import { getBookIndex } from "../data/bookIndex";
+import { formatMid } from "../shared/compare";
+import {
+  buildMatchClock,
+  buildPhaseBands,
+  buildPhaseMarkers,
+  buildScoreStretches,
+  getGameOptions,
+  getRouteHrefs,
+} from "../shared/matchTimeline";
+import { handlePlaybackSpaceKeydown } from "../shared/playbackKeys";
+import {
+  applyTheme,
+  prefersDarkScheme,
+  subscribeSystemTheme,
+} from "../shared/theme";
+import type { TimelineMarker } from "../shared/timeline";
+import type { MatchEvent, Outcome } from "../shared/types";
+import { kickoffSec } from "../shared/urlState";
+import MatchMeta from "../shared/MatchMeta.vue";
+import RailDrawer from "../shared/RailDrawer.vue";
+import TopBar from "../shared/TopBar.vue";
+import { useGameStore } from "../stores/game";
+import { matchEventKey, useFiltersStore } from "../stores/filters";
+import { usePlaybackStore } from "../stores/playback";
+import Timeline from "../features/timeline/Timeline.vue";
+import VenueList from "../features/venues/VenueList.vue";
+import DepthChart from "../features/depth-chart/DepthChart.vue";
+import WalkCharts from "../features/walk-charts/WalkCharts.vue";
+import MetricsTable from "../features/metrics-table/MetricsTable.vue";
+import Warnings from "../features/warnings/Warnings.vue";
+import "../style.css";
 
-const games = ref<GameSummary[]>([]);
-const selectedSlug = ref<string>("");
-const selectedMeta = ref<GameMeta | null>(null);
-const homeFrame = ref<OutcomeFrame | null>(null);
-const loading = ref(true);
-const error = ref<string>("");
+const store = useGameStore();
+const filters = useFiltersStore();
+const playback = usePlaybackStore();
+const rootRef = ref<HTMLElement | null>(null);
+let unsubscribeTheme: (() => void) | null = null;
 
-let loadToken = 0;
+const speedOptions = SPEEDS.map((value) => ({ value, label: `${value}×` }));
 
-async function selectGame(slug: string) {
-  const token = ++loadToken;
-  selectedSlug.value = slug;
-  selectedMeta.value = null;
-  homeFrame.value = null;
-  error.value = "";
-  loading.value = true;
-  try {
-    const [meta, frame] = await Promise.all([
-      loadGameMeta(slug),
-      outcomeLoader.loadOutcome(slug, "home"),
-    ]);
-    if (token !== loadToken) return;
-    selectedMeta.value = meta;
-    homeFrame.value = frame;
-  } catch (err) {
-    if (token !== loadToken) return;
-    error.value = err instanceof Error ? err.message : String(err);
-  } finally {
-    if (token === loadToken) loading.value = false;
+const gameOptions = computed(() => getGameOptions(store.games));
+
+const hrefs = computed(() =>
+  getRouteHrefs({
+    game: store.selectedSlug,
+    outcome: store.outcome,
+    t: playback.currentSec,
+  }),
+);
+
+const aggregateMid = computed(() => {
+  const meta = store.meta;
+  const book = store.book;
+  if (!meta || !book) return null;
+  const aggregateVenue =
+    meta.venues.find((venue) => venue.slug === "all") ??
+    meta.venues[meta.venues.length - 1] ??
+    null;
+  if (!aggregateVenue) return null;
+  const t = Math.min(
+    Math.max(0, Math.round(playback.currentSec)),
+    Math.max(0, meta.n_seconds - 1),
+  );
+  return getBookIndex(book).rowAt(aggregateVenue.index, t)?.mid_c ?? null;
+});
+
+const outcomes = computed(() => {
+  const meta = store.meta;
+  const finished = [
+    {
+      outcome: "home" as Outcome,
+      label: meta?.home_team ?? store.selectedGame?.home_team ?? "Home",
+    },
+    { outcome: "draw" as Outcome, label: "Draw" },
+    {
+      outcome: "away" as Outcome,
+      label: meta?.away_team ?? store.selectedGame?.away_team ?? "Away",
+    },
+  ];
+  return finished.map((item) => {
+    if (item.outcome !== store.outcome) return { ...item, midText: undefined };
+    return {
+      ...item,
+      midText: store.loadingBook ? "Loading…" : formatMid(aggregateMid.value),
+    };
+  });
+});
+
+const clock = computed(() => {
+  if (!store.meta || playback.duration <= 0) {
+    return { primary: "—", period: "" };
+  }
+  return buildMatchClock(store.meta, playback.currentSec);
+});
+
+const bands = computed(() =>
+  buildPhaseBands(store.meta, playback.duration - 1),
+);
+
+function isMarkerEvent(event: MatchEvent): boolean {
+  return event.type === "GOAL" || event.type.includes("CARD");
+}
+
+function markerColor(event: MatchEvent): string {
+  if (event.type === "GOAL") return PLAYBACK_COLORS.goalMarker;
+  if (event.type.includes("RED")) return PLAYBACK_COLORS.redCardMarker;
+  return PLAYBACK_COLORS.yellowCardMarker;
+}
+
+interface PlaybackMarker extends TimelineMarker {
+  event: MatchEvent;
+}
+
+const markers = computed<PlaybackMarker[]>(() => {
+  if (!store.meta || playback.duration <= 0) return [];
+  return store.meta.events.filter(isMarkerEvent).map((event, index) => {
+    const minute = event.minute > 0 ? `${event.minute}' ` : "";
+    const team = event.team_name ? ` — ${event.team_name}` : "";
+    const active = filters.drilledKey === matchEventKey(event);
+    const baseTitle = `${minute}${event.label}${team}`;
+    return {
+      key: `${event.type}-${event.t_sec}-${index}`,
+      event,
+      tSec: event.t_sec,
+      shape: event.type === "GOAL" ? "goal" : "card",
+      color: markerColor(event),
+      title: active
+        ? `Exit drill-down for ${baseTitle}`
+        : `Drill down to ${baseTitle} (±10 min)`,
+      ariaLabel: `Drill down to ${baseTitle}`,
+      active,
+      interactive: true,
+    };
+  });
+});
+
+const phaseMarkers = computed(() =>
+  playback.duration <= 0 ? [] : buildPhaseMarkers(store.meta),
+);
+
+const scoreStretches = computed(() => buildScoreStretches(store.meta));
+
+const drillLabel = computed(() => {
+  const event = filters.drilledEvent;
+  if (!event) return "";
+  const minute = event.minute > 0 ? `${event.minute}' ` : "";
+  const team = event.team_name ? ` — ${event.team_name}` : "";
+  return `${minute}${event.label}${team}`;
+});
+
+watch(
+  () => store.meta?.game ?? null,
+  () => {
+    playback.reset(store.meta?.n_seconds ?? 0, store.startSec);
+  },
+  { immediate: true },
+);
+
+function seekTo(tSec: number): void {
+  playback.pause();
+  playback.seek(tSec);
+  playback.syncTimeToUrl();
+}
+
+function onMarkerClick(marker: TimelineMarker): void {
+  const match = markers.value.find((item) => item.key === marker.key);
+  if (match) filters.toggleDrill(match.event);
+}
+
+function onSliderInput(sec: number): void {
+  playback.scrub(sec);
+}
+
+function onSliderSeekEnd(sec: number): void {
+  playback.seek(sec);
+  playback.syncTimeToUrl();
+}
+
+function onGameChange(slug: string): void {
+  void store.selectGame(slug);
+}
+
+function onOutcomeChange(next: Outcome): void {
+  if (!store.meta || next === store.outcome || store.loadingBook) return;
+  playback.pause();
+  void store.loadOutcome(next);
+}
+
+function onSpeedChange(value: number): void {
+  if (Number.isFinite(value) && value > 0) playback.speed = value;
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  handlePlaybackSpaceKeydown(event, () => playback.toggle());
+}
+
+function resetAll(): void {
+  filters.exitDrill();
+  filters.resetVenues();
+  filters.resetDepthControls();
+  playback.reset(store.meta?.n_seconds ?? 0, kickoffSec(store.meta));
+  if (store.meta && store.outcome !== DEFAULT_OUTCOME) {
+    void store.loadOutcome(DEFAULT_OUTCOME);
   }
 }
 
-onMounted(async () => {
-  try {
-    const index = await loadProcessedIndex();
-    games.value = index.games;
-    const first = index.games[0];
-    if (first) await selectGame(first.slug);
-  } catch (err) {
-    loading.value = false;
-    error.value = err instanceof Error ? err.message : String(err);
+function featureRoot(): HTMLElement | null {
+  return (
+    rootRef.value?.closest<HTMLElement>("[data-soccer-depth-root]") ??
+    rootRef.value
+  );
+}
+
+onMounted(() => {
+  const root = featureRoot();
+  if (root) {
+    applyTheme(prefersDarkScheme() ? "dark" : "light", root);
+    unsubscribeTheme = subscribeSystemTheme(root);
   }
+  void store.loadGames();
+  window.addEventListener("keydown", onKeydown);
+});
+onBeforeUnmount(() => {
+  unsubscribeTheme?.();
+  window.removeEventListener("keydown", onKeydown);
+  playback.pause();
 });
 </script>
 
 <template>
-  <section class="soccer-depth-placeholder">
-    <h1>All-venue match depth</h1>
-    <p>Data probe — processed index, meta, and home parquet.</p>
-    <p><a href="/soccer-depth/compare">Compare venues →</a></p>
+  <div ref="rootRef" class="app-shell">
+    <TopBar
+      page="depth"
+      :depth-href="hrefs.depthHref"
+      :compare-href="hrefs.compareHref"
+      :game-options="gameOptions"
+      :game-value="store.selectedSlug"
+      :game-disabled="store.loadingIndex || store.loadingMeta"
+      :outcomes="outcomes"
+      :outcome="store.outcome"
+      :outcome-disabled="store.loadingBook || !store.meta"
+      :playing="playback.playing"
+      :play-disabled="playback.duration <= 0"
+      :speed="playback.speed"
+      :speed-options="speedOptions"
+      :clock-primary="clock.primary"
+      :clock-period="clock.period"
+      :slider-value="playback.sliderValue"
+      :slider-min="playback.rangeStart"
+      :slider-max="playback.rangeEnd"
+      :slider-disabled="playback.duration <= 0"
+      :slider-aria-label="LABELS.sliderAria"
+      :phase-bands="bands"
+      :markers="markers"
+      :phase-markers="phaseMarkers"
+      :score-stretches="scoreStretches"
+      :drill-label="drillLabel"
+      :section-links="DEPTH_SECTION_LINKS"
+      @game-change="onGameChange"
+      @outcome-change="onOutcomeChange"
+      @toggle-play="playback.toggle()"
+      @speed-change="onSpeedChange"
+      @slider-input="onSliderInput"
+      @slider-seek-end="onSliderSeekEnd"
+      @scrub-start="playback.pause()"
+      @marker-click="onMarkerClick"
+      @phase-seek="seekTo"
+      @drill-exit="filters.exitDrill()"
+    />
 
-    <p v-if="loading">Loading…</p>
-    <p v-else-if="error" role="alert">Failed to load data: {{ error }}</p>
-
-    <template v-else>
-      <h2>Games</h2>
-      <ul>
-        <li v-for="game in games" :key="game.slug">
+    <div class="shell-body">
+      <RailDrawer>
+        <header class="brand">
+          <h1 class="app-title">{{ APP_TITLE }}</h1>
+          <p class="tagline">{{ APP_TAGLINE }}</p>
+        </header>
+        <p v-if="store.error" class="error" role="alert">{{ store.error }}</p>
+        <div class="rail-section">
+          <VenueList />
+        </div>
+        <div class="rail-section">
+          <MatchMeta
+            :meta="store.meta"
+            :loading-meta="store.loadingMeta"
+            :outcome="store.outcome"
+            :loading-book="store.loadingBook"
+            :book-row-count="store.book?.rowCount ?? null"
+            :current-sec="playback.currentSec"
+          />
+        </div>
+        <div class="rail-section rail-actions">
           <button
             type="button"
-            :aria-current="game.slug === selectedSlug ? 'true' : undefined"
-            :disabled="game.slug === selectedSlug"
-            @click="selectGame(game.slug)"
+            class="reset-button"
+            :disabled="!store.meta"
+            @click="resetAll"
           >
-            {{ game.home_team }} vs {{ game.away_team }} ({{ game.slug }})
+            {{ LABELS.reset }}
           </button>
-        </li>
-      </ul>
-
-      <template v-if="selectedMeta">
-        <h2>{{ selectedMeta.home_team }} vs {{ selectedMeta.away_team }}</h2>
-        <ul>
-          <li>Date: {{ selectedMeta.date }}</li>
-          <li>
-            Final score: {{ selectedMeta.final_score.home }}–{{
-              selectedMeta.final_score.away
-            }}
-          </li>
-          <li>Seconds: {{ selectedMeta.n_seconds }}</li>
-          <li>Venues: {{ selectedMeta.venues.length }}</li>
-          <li>Events: {{ selectedMeta.events.length }}</li>
-        </ul>
-        <p>Home parquet rows: {{ homeFrame?.rowCount ?? 0 }}</p>
-      </template>
-    </template>
-  </section>
+        </div>
+        <div class="rail-section">
+          <Timeline />
+        </div>
+      </RailDrawer>
+      <section class="right-pane">
+        <DepthChart />
+        <WalkCharts />
+        <MetricsTable />
+      </section>
+    </div>
+    <footer class="notes-band">
+      <Warnings />
+      <span class="notes-static">{{ FOOTER_NOTE }}</span>
+    </footer>
+  </div>
 </template>
-
-<style scoped>
-.soccer-depth-placeholder {
-  max-width: var(--container-width, 1024px);
-  margin-inline: auto;
-  padding: 3rem 1rem;
-  color: var(--color-ink);
-  font-family: var(--font-text);
-}
-
-.soccer-depth-placeholder a {
-  color: var(--color-accent);
-}
-</style>
