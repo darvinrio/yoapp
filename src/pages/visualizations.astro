@@ -2,21 +2,6 @@
 import Layout from "../layouts/Layout.astro";
 import PageTitle from "../components/PageTitle.astro";
 import VisualGallery from "../components/VisualGallery.astro";
-
-const interactive = [
-  {
-    href: "/soccer-depth/all-venue",
-    title: "All-venue match depth",
-    description:
-      "Replay a full match across every venue — order-book depth, price walks, and metrics over time.",
-  },
-  {
-    href: "/soccer-depth/compare",
-    title: "Compare venues",
-    description:
-      "Replay two venues side by side — order books, heatmaps, and metrics — and export the replay as MP4.",
-  },
-];
 ---
 
 <Layout
@@ -25,37 +10,6 @@ const interactive = [
 >
   <main id="main-content" tabindex="-1" class="container-max px-4 py-12">
     <PageTitle title="Visuals" />
-
-    <section aria-labelledby="interactive-heading" class="mb-12">
-      <h2
-        id="interactive-heading"
-        class="font-mono text-meta uppercase tracking-[0.12em] text-ink-faint"
-      >
-        Interactive
-      </h2>
-      <ul class="mt-4 grid gap-6 sm:grid-cols-2">
-        {
-          interactive.map((item) => (
-            <li>
-              <a
-                href={item.href}
-                class="group block h-full rounded-xl border border-line bg-surface-raised p-6 transition-colors hover:border-line-strong"
-              >
-                <h3 class="font-title text-h3 text-ink-strong transition-colors group-hover:text-accent">
-                  {item.title}
-                </h3>
-                <p class="mt-2.5 text-body text-ink-muted">
-                  {item.description}
-                </p>
-                <span class="mt-4 inline-block font-mono text-meta uppercase tracking-[0.12em] text-ink-faint transition-colors group-hover:text-accent">
-                  Open <span aria-hidden="true">→</span>
-                </span>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </section>
 
     <VisualGallery />
   </main>
