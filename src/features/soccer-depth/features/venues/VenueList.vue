@@ -72,58 +72,96 @@ function onDragEnd(): void {
 
 <template>
   <section class="venue-list" aria-label="Venues">
-    <header class="section-heading-row">
-      <h2 class="section-heading">{{ LABELS.venuesHeading }}</h2>
-      <span class="section-count">
-        {{ filters.visibleVenues.length }}/{{ venues.length }}
-        {{ LABELS.venuesShownSuffix }}
-      </span>
-    </header>
-    <p v-if="!gameStore.meta" class="venue-empty">{{ LABELS.venuesEmpty }}</p>
-    <ul v-else class="venue-rows">
-      <li
-        v-for="venue in venues"
-        :key="venue.slug"
-        class="list-row venue-row"
-        :class="{
-          hidden: !filters.isVenueVisible(venue.slug),
-          unavailable: isUnavailable(venue.slug),
-          dragging: draggingSlug === venue.slug,
-          'drag-over': overSlug === venue.slug && draggingSlug !== venue.slug,
-        }"
-        :draggable="!isUnavailable(venue.slug)"
-        :title="venueTitle(venue)"
-        @dragstart="onDragStart($event, venue.slug)"
-        @dragover="onDragOver($event, venue.slug)"
-        @dragleave="onDragLeave(venue.slug)"
-        @drop="onDrop($event, venue.slug)"
-        @dragend="onDragEnd"
-      >
-        <span class="drag-handle" aria-hidden="true">{{
-          VENUE_LIST.handle
-        }}</span>
-        <input
-          type="checkbox"
-          :checked="filters.isVenueVisible(venue.slug)"
-          :disabled="isUnavailable(venue.slug)"
-          :aria-label="`Show ${venue.label}`"
-          @change="filters.toggleVenue(venue.slug)"
-          @dragstart.stop.prevent
-        />
-        <span class="venue-swatch" :style="{ color: venueColor(venue.slug) }" />
-        <span class="venue-label">{{ venue.label }}</span>
-        <span v-if="isUnavailable(venue.slug)" class="unavailable-badge">
-          {{ unavailableLabel() }}
+    <details class="venue-details">
+      <summary class="venue-summary section-heading-row">
+        <h2 class="section-heading">{{ LABELS.venuesHeading }}</h2>
+        <span class="section-count">
+          {{ filters.visibleVenues.length }}/{{ venues.length }}
+          {{ LABELS.venuesShownSuffix }}
         </span>
-        <span v-else-if="venue.low_data" class="low-data-badge">{{
-          VENUE_LIST.lowDataLabel
-        }}</span>
-      </li>
-    </ul>
+        <span class="venue-chevron" aria-hidden="true" />
+      </summary>
+      <p v-if="!gameStore.meta" class="venue-empty">
+        {{ LABELS.venuesEmpty }}
+      </p>
+      <ul v-else class="venue-rows">
+        <li
+          v-for="venue in venues"
+          :key="venue.slug"
+          class="list-row venue-row"
+          :class="{
+            hidden: !filters.isVenueVisible(venue.slug),
+            unavailable: isUnavailable(venue.slug),
+            dragging: draggingSlug === venue.slug,
+            'drag-over': overSlug === venue.slug && draggingSlug !== venue.slug,
+          }"
+          :draggable="!isUnavailable(venue.slug)"
+          :title="venueTitle(venue)"
+          @dragstart="onDragStart($event, venue.slug)"
+          @dragover="onDragOver($event, venue.slug)"
+          @dragleave="onDragLeave(venue.slug)"
+          @drop="onDrop($event, venue.slug)"
+          @dragend="onDragEnd"
+        >
+          <span class="drag-handle" aria-hidden="true">{{
+            VENUE_LIST.handle
+          }}</span>
+          <input
+            type="checkbox"
+            :checked="filters.isVenueVisible(venue.slug)"
+            :disabled="isUnavailable(venue.slug)"
+            :aria-label="`Show ${venue.label}`"
+            @change="filters.toggleVenue(venue.slug)"
+            @dragstart.stop.prevent
+          />
+          <span
+            class="venue-swatch"
+            :style="{ color: venueColor(venue.slug) }"
+          />
+          <span class="venue-label">{{ venue.label }}</span>
+          <span v-if="isUnavailable(venue.slug)" class="unavailable-badge">
+            {{ unavailableLabel() }}
+          </span>
+          <span v-else-if="venue.low_data" class="low-data-badge">{{
+            VENUE_LIST.lowDataLabel
+          }}</span>
+        </li>
+      </ul>
+    </details>
   </section>
 </template>
 
 <style scoped>
+.venue-details {
+  min-width: 0;
+}
+
+.venue-summary {
+  cursor: pointer;
+  user-select: none;
+  list-style: none;
+}
+
+.venue-summary::-webkit-details-marker {
+  display: none;
+}
+
+.venue-chevron {
+  flex: none;
+  align-self: center;
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-right: var(--space-2xs);
+  border-right: 1.5px solid var(--color-muted);
+  border-bottom: 1.5px solid var(--color-muted);
+  transform: rotate(45deg);
+  transition: transform var(--motion-fast) ease;
+}
+
+.venue-details[open] .venue-chevron {
+  transform: rotate(225deg);
+}
+
 .venue-empty {
   margin: 0;
   color: var(--color-muted);
