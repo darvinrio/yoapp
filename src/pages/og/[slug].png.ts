@@ -1,5 +1,5 @@
-import type { APIContext, CollectionEntry } from "astro";
-import { getCollection } from "astro:content";
+import type { APIContext } from "astro";
+import { getCollection, type CollectionEntry } from "astro:content";
 import {
   COLORS,
   footer,

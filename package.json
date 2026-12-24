@@ -17,6 +17,7 @@
     "@astrojs/mdx": "8.2.0",
     "@astrojs/rss": "^4.0.20",
     "@astrojs/sitemap": "3.7.8",
+    "@astrojs/vue": "^7.1.7",
     "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.5",
@@ -25,14 +26,18 @@
     "astro": "7.5.2",
     "husky": "^9.1.7",
     "katex": "^0.17.0",
+    "pinia": "^4.1.1",
     "rehype-katex": "^7.0.1",
     "remark-math": "^6.0.0",
     "satori": "^0.33.5",
     "tailwindcss": "^4.3.5",
-    "unist-util-visit": "^5.2.0"
+    "unist-util-visit": "^5.2.0",
+    "vue": "^3.5.48"
   },
   "devDependencies": {
     "prettier": "^3.10.3",
-    "prettier-plugin-astro": "^0.14.1"
+    "prettier-plugin-astro": "^0.14.1",
+    "typescript": "^6.0.3",
+    "vue-tsc": "^3.4.4"
   }
 }

@@ -1,0 +1,15 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { ComparePage } from "../../features/soccer-depth";
+---
+
+<Layout
+  title="Compare venues"
+  description="Compare soccer betting venues with replay and MP4 export."
+>
+  <main id="main-content" tabindex="-1">
+    <div class="soccer-depth-root w-full" data-soccer-depth-root>
+      <ComparePage client:only="vue" />
+    </div>
+  </main>
+</Layout>
