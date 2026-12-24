@@ -140,8 +140,12 @@ onBeforeUnmount(() => {
 @media (min-width: 901px) {
   .rail-dialog {
     position: sticky;
-    /* Below site navbar (61px) + sticky feature TopBar (spec 011 T5). */
-    top: calc(var(--site-navbar-height, 61px) + var(--top-bar-height));
+    /* Below site navbar (61px) + sticky feature TopBar (spec 011 T5).
+       --feature-sticky-top drops to 0 once the site navbar scrolls away. */
+    top: calc(
+      var(--feature-sticky-top, var(--site-navbar-height, 61px)) +
+        var(--top-bar-height)
+    );
     align-self: start;
     display: flex;
     flex-direction: column;
@@ -149,7 +153,8 @@ onBeforeUnmount(() => {
     max-width: none;
     height: auto;
     max-height: calc(
-      100vh - var(--site-navbar-height, 61px) - var(--top-bar-height)
+      100vh - var(--feature-sticky-top, var(--site-navbar-height, 61px)) -
+        var(--top-bar-height)
     );
     overflow-y: auto;
     scrollbar-width: thin;

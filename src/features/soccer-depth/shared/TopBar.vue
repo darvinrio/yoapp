@@ -102,6 +102,19 @@ const scrolled = ref(false);
 const headerRef = ref<HTMLElement | null>(null);
 const playbackRef = ref<HTMLElement | null>(null);
 const activeSection = ref<string | null>(null);
+let siteNavEl: HTMLElement | null = null;
+let featureRootEl: HTMLElement | null = null;
+
+// The site navbar is sticky only within the first viewport (body height:100%),
+// so after scrolling it slides away. Feed its visible bottom (clamped at 0)
+// into --feature-sticky-top on the feature root: every feature sticky bar
+// hangs from that var, so they track the navbar up and end flush with the
+// viewport top instead of leaving a navbar-height gap showing scrolled content.
+function updateStickyTop(): void {
+  if (!siteNavEl || !featureRootEl) return;
+  const offset = Math.max(0, siteNavEl.getBoundingClientRect().bottom);
+  featureRootEl.style.setProperty("--feature-sticky-top", `${offset}px`);
+}
 
 function updateActiveSection(): void {
   if (props.sectionLinks.length === 0) {
@@ -114,18 +127,22 @@ function updateActiveSection(): void {
       : (headerRef.value?.offsetHeight ?? 0);
   // Sticky bars hang below the site navbar (61px mobile / 69px desktop,
   // spec 011 T5); read the live token so both layouts anchor correctly.
-  const navbarHeight = parseInt(
-    getComputedStyle(headerRef.value ?? document.body).getPropertyValue(
-      "--site-navbar-height",
-    ),
+  // --feature-sticky-top shrinks to 0 once the navbar has scrolled away.
+  const style = getComputedStyle(headerRef.value ?? document.body);
+  const stickyTop = parseInt(
+    style.getPropertyValue("--feature-sticky-top"),
     10,
   );
-  const anchor =
-    (Number.isFinite(navbarHeight)
+  const navbarHeight = parseInt(
+    style.getPropertyValue("--site-navbar-height"),
+    10,
+  );
+  const topOffset = Number.isFinite(stickyTop)
+    ? stickyTop
+    : Number.isFinite(navbarHeight)
       ? navbarHeight
-      : parseInt(SITE_NAVBAR_HEIGHT, 10)) +
-    stickyHeight +
-    16;
+      : parseInt(SITE_NAVBAR_HEIGHT, 10);
+  const anchor = topOffset + stickyHeight + 16;
   let current: string | null = null;
   for (const link of props.sectionLinks) {
     const target = document.getElementById(link.id);
@@ -141,16 +158,25 @@ function updateActiveSection(): void {
 
 function onScroll(): void {
   scrolled.value = window.scrollY > 0;
+  updateStickyTop();
   updateActiveSection();
 }
 
 onMounted(() => {
+  siteNavEl = document.querySelector<HTMLElement>('nav[aria-label="Main"]');
+  featureRootEl =
+    headerRef.value?.closest<HTMLElement>(".soccer-depth-root") ?? null;
   onScroll();
   window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll, { passive: true });
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener("scroll", onScroll);
+  window.removeEventListener("resize", onScroll);
+  featureRootEl?.style.removeProperty("--feature-sticky-top");
+  siteNavEl = null;
+  featureRootEl = null;
 });
 </script>
 
@@ -296,7 +322,7 @@ onBeforeUnmount(() => {
   .top-bar {
     position: sticky;
     /* Directly below the sticky site navbar (61px, spec 011 T5). */
-    top: var(--site-navbar-height, 61px);
+    top: var(--feature-sticky-top, var(--site-navbar-height, 61px));
     z-index: var(--timeline-slider-sticky-z-index);
   }
 
@@ -566,7 +592,7 @@ onBeforeUnmount(() => {
   .top-bar-row--playback {
     position: sticky;
     /* Directly below the sticky site navbar (61px, spec 011 T5). */
-    top: var(--site-navbar-height, 61px);
+    top: var(--feature-sticky-top, var(--site-navbar-height, 61px));
     z-index: var(--timeline-slider-sticky-z-index);
     grid-template-columns: auto auto minmax(0, 1fr);
     grid-template-areas:

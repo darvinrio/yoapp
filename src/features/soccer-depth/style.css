@@ -8,6 +8,11 @@
      at md+ the nav-controls cluster (36px toggle + padding + border = 44px)
      makes it 69px measured. Sticky offsets below consume this var. */
   --site-navbar-height: 61px;
+  /* Live offset for feature sticky bars: TopBar.vue sets this to the site
+     navbar's visible bottom (clamped >= 0) on scroll, so bars slide up flush
+     with the viewport top as the navbar scrolls away. Defaults to the full
+     navbar height before JS runs / if the navbar is missing. */
+  --feature-sticky-top: var(--site-navbar-height);
   font-family: var(--font-family);
   background: var(--color-bg);
   color: var(--color-text);
