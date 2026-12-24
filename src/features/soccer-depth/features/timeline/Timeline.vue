@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { LABELS, TIMELINE_COLORS } from "../../shared/constants";
-import { eventShape, type EventShape } from "../../shared/compare";
+import {
+  eventShape,
+  isMinorEvent,
+  type EventShape,
+} from "../../shared/compare";
 import type { MatchEvent } from "../../shared/types";
 import { useGameStore } from "../../stores/game";
 import { matchEventKey, useFiltersStore } from "../../stores/filters";
@@ -32,7 +36,12 @@ const items = computed<TimelineItem[]>(() => {
   const nSeconds = meta?.n_seconds ?? 0;
   if (!meta || nSeconds <= 0) return [];
   return meta.events
-    .filter((event) => event.t_sec >= 0 && event.t_sec < nSeconds)
+    .filter(
+      (event) =>
+        event.t_sec >= 0 &&
+        event.t_sec < nSeconds &&
+        (filters.minorEvents || !isMinorEvent(event)),
+    )
     .map((event) => ({
       event,
       key: matchEventKey(event),
@@ -43,6 +52,10 @@ const items = computed<TimelineItem[]>(() => {
       shape: eventShape(event),
     }));
 });
+
+function onMinorChange(event: Event): void {
+  filters.minorEvents = (event.target as HTMLInputElement).checked;
+}
 </script>
 
 <template>
@@ -54,6 +67,14 @@ const items = computed<TimelineItem[]>(() => {
           >{{ items.length }} {{ LABELS.timelineCountSuffix }}</span
         >
       </summary>
+      <label class="checkbox-row minor-toggle">
+        <input
+          type="checkbox"
+          :checked="filters.minorEvents"
+          @change="onMinorChange"
+        />
+        <span>{{ LABELS.timelineMinorToggle }}</span>
+      </label>
       <p v-if="items.length === 0" class="timeline-empty">
         {{ LABELS.timelineEmpty }}
       </p>
@@ -103,6 +124,10 @@ const items = computed<TimelineItem[]>(() => {
 .timeline-summary {
   cursor: pointer;
   user-select: none;
+}
+
+.minor-toggle {
+  padding: var(--space-xs) 0;
 }
 
 .timeline-empty {

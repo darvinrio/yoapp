@@ -559,6 +559,7 @@ export const LABELS = {
   rowsSuffix: "rows",
   timelineHeading: "Events",
   timelineCountSuffix: "events",
+  timelineMinorToggle: "Yellows & subs",
   timelineEmpty: "No timeline events in window.",
   venuesHeading: "Venues",
   venuesShownSuffix: "shown",

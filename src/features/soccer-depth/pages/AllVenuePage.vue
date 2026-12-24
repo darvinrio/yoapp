@@ -15,7 +15,7 @@ import {
   SPEEDS,
 } from "../shared/constants";
 import { getBookIndex } from "../data/bookIndex";
-import { formatMid } from "../shared/compare";
+import { formatMid, isMinorEvent } from "../shared/compare";
 import {
   buildMatchClock,
   buildPhaseBands,
@@ -111,13 +111,16 @@ const bands = computed(() =>
 );
 
 function isMarkerEvent(event: MatchEvent): boolean {
-  return event.type === "GOAL" || event.type.includes("CARD");
+  if (event.type === "GOAL" || event.type.includes("CARD")) return true;
+  // Subs show as ticks on the slider; _OFF pairs the _ON at the same second.
+  return event.type.includes("SUB") && !event.type.includes("_OFF");
 }
 
 function markerColor(event: MatchEvent): string {
   if (event.type === "GOAL") return PLAYBACK_COLORS.goalMarker;
   if (event.type.includes("RED")) return PLAYBACK_COLORS.redCardMarker;
-  return PLAYBACK_COLORS.yellowCardMarker;
+  if (event.type.includes("CARD")) return PLAYBACK_COLORS.yellowCardMarker;
+  return PLAYBACK_COLORS.otherMarker;
 }
 
 interface PlaybackMarker extends TimelineMarker {
@@ -126,25 +129,35 @@ interface PlaybackMarker extends TimelineMarker {
 
 const markers = computed<PlaybackMarker[]>(() => {
   if (!store.meta || playback.duration <= 0) return [];
-  return store.meta.events.filter(isMarkerEvent).map((event, index) => {
-    const minute = event.minute > 0 ? `${event.minute}' ` : "";
-    const team = event.team_name ? ` — ${event.team_name}` : "";
-    const active = filters.drilledKey === matchEventKey(event);
-    const baseTitle = `${minute}${event.label}${team}`;
-    return {
-      key: `${event.type}-${event.t_sec}-${index}`,
-      event,
-      tSec: event.t_sec,
-      shape: event.type === "GOAL" ? "goal" : "card",
-      color: markerColor(event),
-      title: active
-        ? `Exit drill-down for ${baseTitle}`
-        : `Drill down to ${baseTitle} (±10 min)`,
-      ariaLabel: `Drill down to ${baseTitle}`,
-      active,
-      interactive: true,
-    };
-  });
+  return store.meta.events
+    .filter(
+      (event) =>
+        isMarkerEvent(event) && (filters.minorEvents || !isMinorEvent(event)),
+    )
+    .map((event, index) => {
+      const minute = event.minute > 0 ? `${event.minute}' ` : "";
+      const team = event.team_name ? ` — ${event.team_name}` : "";
+      const active = filters.drilledKey === matchEventKey(event);
+      const baseTitle = `${minute}${event.label}${team}`;
+      return {
+        key: `${event.type}-${event.t_sec}-${index}`,
+        event,
+        tSec: event.t_sec,
+        shape:
+          event.type === "GOAL"
+            ? "goal"
+            : event.type.includes("CARD")
+              ? "card"
+              : "tick",
+        color: markerColor(event),
+        title: active
+          ? `Exit drill-down for ${baseTitle}`
+          : `Drill down to ${baseTitle} (±10 min)`,
+        ariaLabel: `Drill down to ${baseTitle}`,
+        active,
+        interactive: true,
+      };
+    });
 });
 
 const phaseMarkers = computed(() =>
@@ -209,6 +222,7 @@ function onKeydown(event: KeyboardEvent): void {
 
 function resetAll(): void {
   filters.exitDrill();
+  filters.resetMinorEvents();
   filters.resetVenues();
   filters.resetDepthControls();
   playback.reset(store.meta?.n_seconds ?? 0, kickoffSec(store.meta));

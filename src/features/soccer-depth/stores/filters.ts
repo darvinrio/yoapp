@@ -97,6 +97,13 @@ export const useFiltersStore = defineStore("filters", () => {
     enterDrill(event);
   }
 
+  // Yellows & subs visibility, matching the compare page toggle (default off).
+  const minorEvents = ref(false);
+
+  function resetMinorEvents(): void {
+    minorEvents.value = false;
+  }
+
   const depthDomain = ref<DepthDomain>(DEFAULT_DOMAIN);
   const depthLog = ref<boolean>(DEFAULT_DEPTH_LOG);
 
@@ -212,6 +219,8 @@ export const useFiltersStore = defineStore("filters", () => {
     enterDrill,
     exitDrill,
     toggleDrill,
+    minorEvents,
+    resetMinorEvents,
     depthDomain,
     depthLog,
     resetDepthControls,
