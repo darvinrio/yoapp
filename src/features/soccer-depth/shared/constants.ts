@@ -152,8 +152,10 @@ export const THEME_TINTS = {
 export const TYPOGRAPHY = {
   fontFamily:
     "'Archivo Variable', 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+  // Site self-hosted JetBrains Mono (global.css @font-face), not a variable
+  // face of our own; ui-monospace is the documented fallback (spec 011 T5).
   fontFamilyMono:
-    "'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+    "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
   rootFontSize: "16px",
   stretch: {
     condensed: "88%",
@@ -209,6 +211,12 @@ export const MOTION = {
   fast: "120ms",
   reduced: "0.01ms",
 } as const;
+
+// Site navbar height, mobile: 12px top padding + 36px control + 12px bottom
+// padding + 1px border = 61px. At md+ the desktop nav-controls cluster makes
+// the measured navbar 69px; style.css raises --site-navbar-height there.
+// Feature sticky bars hang directly below the navbar in both layouts (T5).
+export const SITE_NAVBAR_HEIGHT = "61px";
 
 // Shared top bar (spec 007 T2). Height = row 1 (padding + control) + row 2
 // (padding + slider lanes 18+16+20+14+15) + bottom border, at desktop widths.

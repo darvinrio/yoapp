@@ -1,9 +1,8 @@
 <script setup lang="ts">
 // Venue comparison replay page (spec 011, task 4). Adapted from the source
 // app's ComparisonPage.vue; route sniffing removed (this component only
-// mounts on /soccer-depth/compare). Theme is applied to the feature root
-// only, temporarily following prefers-color-scheme; the site .dark adapter
-// replaces this in task 5.
+// mounts on /soccer-depth/compare). Theme syncs from the site `html.dark`
+// class onto the feature root only (spec 011 task 5, shared/theme.ts).
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import {
   APP_TAGLINE,
@@ -27,11 +26,7 @@ import {
   getRouteHrefs,
 } from "../shared/matchTimeline";
 import { handlePlaybackSpaceKeydown } from "../shared/playbackKeys";
-import {
-  applyTheme,
-  prefersDarkScheme,
-  subscribeSystemTheme,
-} from "../shared/theme";
+import { subscribeSiteTheme } from "../shared/theme";
 import type { TimelineMarker } from "../shared/timeline";
 import type { Outcome } from "../shared/types";
 import DropdownSelect from "../shared/DropdownSelect.vue";
@@ -185,8 +180,9 @@ function featureRoot(): HTMLElement | null {
 onMounted(() => {
   const root = featureRoot();
   if (root) {
-    applyTheme(prefersDarkScheme() ? "dark" : "light", root);
-    unsubscribeTheme = subscribeSystemTheme(root);
+    // Applies the current site theme immediately and follows DarkToggle;
+    // disconnected in onBeforeUnmount below.
+    unsubscribeTheme = subscribeSiteTheme(root);
   }
   void store.load();
   window.addEventListener("keydown", onKeydown);

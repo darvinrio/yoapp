@@ -204,7 +204,8 @@ const goalTimes = computed(() =>
 
 .venue-heading-row {
   position: sticky;
-  top: var(--top-bar-height);
+  /* Below site navbar (61px) + sticky feature TopBar (spec 011 T5). */
+  top: calc(var(--site-navbar-height, 61px) + var(--top-bar-height));
   z-index: 5;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -241,7 +242,9 @@ const goalTimes = computed(() =>
 
 @media (max-width: 900px) {
   .venue-heading-row {
-    top: var(--top-bar-mobile-sticky-height);
+    top: calc(
+      var(--site-navbar-height, 61px) + var(--top-bar-mobile-sticky-height)
+    );
   }
 }
 

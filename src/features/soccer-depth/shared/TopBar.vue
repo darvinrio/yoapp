@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
-import { LABELS, TOP_BAR_LABELS } from "./constants";
+import { LABELS, SITE_NAVBAR_HEIGHT, TOP_BAR_LABELS } from "./constants";
 import type {
   TimelineMarker,
   TimelinePhaseBand,
@@ -112,7 +112,20 @@ function updateActiveSection(): void {
     window.innerWidth <= 900
       ? (playbackRef.value?.offsetHeight ?? 0)
       : (headerRef.value?.offsetHeight ?? 0);
-  const anchor = stickyHeight + 16;
+  // Sticky bars hang below the site navbar (61px mobile / 69px desktop,
+  // spec 011 T5); read the live token so both layouts anchor correctly.
+  const navbarHeight = parseInt(
+    getComputedStyle(headerRef.value ?? document.body).getPropertyValue(
+      "--site-navbar-height",
+    ),
+    10,
+  );
+  const anchor =
+    (Number.isFinite(navbarHeight)
+      ? navbarHeight
+      : parseInt(SITE_NAVBAR_HEIGHT, 10)) +
+    stickyHeight +
+    16;
   let current: string | null = null;
   for (const link of props.sectionLinks) {
     const target = document.getElementById(link.id);
@@ -282,7 +295,8 @@ onBeforeUnmount(() => {
 @media (min-width: 901px) {
   .top-bar {
     position: sticky;
-    top: 0;
+    /* Directly below the sticky site navbar (61px, spec 011 T5). */
+    top: var(--site-navbar-height, 61px);
     z-index: var(--timeline-slider-sticky-z-index);
   }
 
@@ -551,7 +565,8 @@ onBeforeUnmount(() => {
 
   .top-bar-row--playback {
     position: sticky;
-    top: 0;
+    /* Directly below the sticky site navbar (61px, spec 011 T5). */
+    top: var(--site-navbar-height, 61px);
     z-index: var(--timeline-slider-sticky-z-index);
     grid-template-columns: auto auto minmax(0, 1fr);
     grid-template-areas:

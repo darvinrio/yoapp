@@ -19,8 +19,9 @@ import {
 } from "./constants";
 
 /**
- * Map design tokens from shared/constants.ts to global CSS custom properties.
- * Components reference only the variables, so editing a constant restyles the app.
+ * Map design tokens from shared/constants.ts to CSS custom properties applied
+ * on the feature root only (see applyTheme). Components reference only the
+ * variables, so editing a constant restyles the app.
  */
 export function themeCssVars(mode: ThemeMode): Record<string, string> {
   const palette = THEME_PALETTES[mode];
@@ -166,6 +167,8 @@ export function themeCssVars(mode: ThemeMode): Record<string, string> {
     "--timeline-slider-score-lane-height": TIMELINE_SLIDER.scoreLaneHeight,
     "--timeline-slider-sticky-z-index": String(TIMELINE_SLIDER.stickyZIndex),
 
+    // --site-navbar-height is defined in style.css (61px mobile / 69px
+    // desktop, matching the site navbar in each layout), not here.
     "--top-bar-height": TOP_BAR.height,
     "--top-bar-mobile-sticky-height": TOP_BAR.mobileStickyHeight,
     "--top-bar-padding-x": TOP_BAR.paddingX,
@@ -215,10 +218,12 @@ export function themeCssVars(mode: ThemeMode): Record<string, string> {
   return vars;
 }
 
-export function applyTheme(
-  mode: ThemeMode,
-  root: HTMLElement = document.documentElement,
-): void {
+/**
+ * Apply a palette to the feature root only. Never call this on
+ * `document.documentElement`: site chrome owns <html> tokens and the `.dark`
+ * class; writing feature vars there would leak into the whole site (T5).
+ */
+export function applyTheme(mode: ThemeMode, root: HTMLElement): void {
   for (const [name, value] of Object.entries(themeCssVars(mode))) {
     root.style.setProperty(name, value);
   }
@@ -231,30 +236,42 @@ export function applyTheme(
   }
 }
 
-export function prefersDarkScheme(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-color-scheme: dark)").matches
-  );
+/** Site theme mode: the blocking head script / DarkToggle own `html.dark`. */
+export function siteThemeMode(): ThemeMode {
+  return typeof document !== "undefined" &&
+    document.documentElement.classList.contains("dark")
+    ? "dark"
+    : "light";
 }
 
-/** Apply theme changes whenever the system light/dark preference changes. */
-export function subscribeSystemTheme(
-  root: HTMLElement = document.documentElement,
-): () => void {
+/**
+ * Apply the site theme to the feature root now and whenever `html.dark`
+ * changes (DarkToggle). Returns a cleanup that disconnects the observer;
+ * callers invoke it on unmount. The class guard ignores unrelated <html>
+ * class changes (e.g. the display-font toggle) so `themechange` only fires
+ * on real light/dark switches.
+ */
+export function subscribeSiteTheme(root: HTMLElement): () => void {
+  let mode = siteThemeMode();
+  applyTheme(mode, root);
   if (
-    typeof window === "undefined" ||
-    typeof window.matchMedia !== "function"
+    typeof document === "undefined" ||
+    typeof MutationObserver === "undefined"
   ) {
     return () => {};
   }
-  const media = window.matchMedia("(prefers-color-scheme: dark)");
-  const onChange = (): void => {
-    applyTheme(media.matches ? "dark" : "light", root);
-  };
-  media.addEventListener("change", onChange);
-  return () => media.removeEventListener("change", onChange);
+  const observer = new MutationObserver(() => {
+    const next = siteThemeMode();
+    if (next !== mode) {
+      mode = next;
+      applyTheme(mode, root);
+    }
+  });
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+  return () => observer.disconnect();
 }
 
 export const SNAPSHOT_THEME_VARS: readonly string[] = Object.keys(
@@ -262,9 +279,7 @@ export const SNAPSHOT_THEME_VARS: readonly string[] = Object.keys(
 );
 
 /** Serialize the active theme variables for foreignObject snapshot overrides. */
-export function snapshotThemeCss(
-  root: HTMLElement = document.documentElement,
-): string {
+export function snapshotThemeCss(root: HTMLElement): string {
   const computed = getComputedStyle(root);
   return SNAPSHOT_THEME_VARS.map(
     (name) => `${name}:${computed.getPropertyValue(name).trim()}`,

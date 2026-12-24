@@ -1,6 +1,13 @@
-/* Feature stylesheet scoped under .soccer-depth-root (spec 011, task 3).
-   No bare html/body/:root/#app/* /element rules may leak outside the feature root. */
+/* Feature stylesheet scoped under .soccer-depth-root (spec 011, tasks 3 + 5).
+   No bare html/body/:root/#app/* /element rules may leak outside the feature root.
+   Every selector below — including `*`, focus-visible, ::selection and the
+   reduced-motion sweep — is prefixed with .soccer-depth-root. Sticky offsets
+   add --site-navbar-height (61px) so feature bars hang below the site navbar. */
 .soccer-depth-root {
+  /* Site navbar height (spec 011 T5). Mobile navbar is 61px (12 + 36 + 12 + 1);
+     at md+ the nav-controls cluster (36px toggle + padding + border = 44px)
+     makes it 69px measured. Sticky offsets below consume this var. */
+  --site-navbar-height: 61px;
   font-family: var(--font-family);
   background: var(--color-bg);
   color: var(--color-text);
@@ -18,9 +25,17 @@
   box-sizing: border-box;
 }
 
+@media (min-width: 768px) {
+  .soccer-depth-root {
+    --site-navbar-height: 69px;
+  }
+}
+
 .soccer-depth-root {
   margin: 0;
-  min-height: 100vh;
+  /* Minus the site navbar: the app fills the rest of the first viewport so
+     the site footer sits directly below it with no blank 61px gap (T5). */
+  min-height: calc(100vh - var(--site-navbar-height, 61px));
   background: var(--color-bg);
   color: var(--color-text);
   font-size: var(--font-base);
@@ -31,7 +46,7 @@
 .soccer-depth-root .app-shell {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  min-height: calc(100vh - var(--site-navbar-height, 61px));
   background: var(--color-bg);
   color: var(--color-text);
 }
@@ -241,7 +256,9 @@
 }
 
 .soccer-depth-root .right-pane section[id] {
-  scroll-margin-top: var(--top-bar-height);
+  scroll-margin-top: calc(
+    var(--site-navbar-height, 61px) + var(--top-bar-height)
+  );
 }
 
 .soccer-depth-root .notes-band {
@@ -267,7 +284,9 @@
   }
 
   .soccer-depth-root .right-pane section[id] {
-    scroll-margin-top: var(--top-bar-mobile-sticky-height);
+    scroll-margin-top: calc(
+      var(--site-navbar-height, 61px) + var(--top-bar-mobile-sticky-height)
+    );
   }
 
   .soccer-depth-root .notes-static {
