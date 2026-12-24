@@ -14,11 +14,12 @@ Execute the spec file at `$1`.
 
 **Per-task execution:**
 
-- For each task in the spec, spawn a sub-agent with a **fresh context**.
+- For each task in the spec, spawn a sub-agent with a **fresh context** using model `meta/muse-ember-1.1`.
   The only instruction to the sub-agent should be: `perform task <task_number> in $1`.
 - After reviewing the sub-agent's work, commit the changes.
 - Save the commit hash back into the spec file next to the task.
 - If human-in-the-loop input is required at any point, **stop and wait** for the user.
+- If you run into an error that is not covered by the spec, **stop and wait** for the user. This is true for the subagent you spin up too.
 
 **Completion phase (after all tasks pass verification):**
 
@@ -26,6 +27,7 @@ Execute the spec file at `$1`.
 - Create a pull request against the repo's `main` branch.
   - Use a clear title derived from the spec.
   - Include a summary of all completed tasks in the PR body.
+  - Mention the Orchestrator and Subagent models used
 - Output the PR URL.
 
 Spec file to execute: `@$1`
