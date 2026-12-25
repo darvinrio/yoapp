@@ -7,11 +7,20 @@ import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import rehypeTableWrap from "./src/plugins/rehype-table-wrap";
 import { unified } from "@astrojs/markdown-remark";
+import vue from "@astrojs/vue";
+import soccerDepthData from "./src/features/soccer-depth/data/plugin.ts";
 
 // https://astro.build/config
 export default defineConfig({
   site: "https://mayonas.vercel.app",
-  integrations: [mdx(), sitemap()],
+  integrations: [
+    mdx(),
+    sitemap(),
+    vue({
+      appEntrypoint: "./src/features/soccer-depth/app/entry.ts",
+    }),
+    soccerDepthData(),
+  ],
   markdown: {
     // Plugins hang off the processor, not off `markdown` directly: the top-level
     // remarkPlugins / rehypePlugins keys are deprecated since Astro 6.4 and

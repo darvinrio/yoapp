@@ -1,0 +1,59 @@
+---
+import PageTitle from "../components/PageTitle.astro";
+import Layout from "../layouts/Layout.astro";
+
+const dashboards = [
+  {
+    href: "/soccer-depth/all-venue",
+    title: "All-venue match depth",
+    meta: "All venues",
+    description:
+      "Replay a full match across every venue — order-book depth, price walks, and metrics over time.",
+  },
+  {
+    href: "/soccer-depth/compare",
+    title: "Compare venues",
+    meta: "2 venues",
+    description:
+      "Replay two venues side by side — order books, heatmaps, and metrics — and export the replay as MP4.",
+  },
+];
+
+// Same meta level as /blog: mono, --text-meta, faint ink.
+const meta = "font-mono text-meta uppercase tracking-[0.12em] text-ink-faint";
+---
+
+<Layout
+  title="Dashboards"
+  description="Interactive dashboards from Yonas's soccer-depth work."
+>
+  <main id="main-content" tabindex="-1" class="container-max px-4 py-12">
+    <PageTitle title="Dashboards" backHref="/" />
+
+    <!-- Same row layout as /blog: a meta gutter (venue scope here, date there)
+         and the entry beside it, hairline spanning the full content width. -->
+    <ul class="flex flex-col">
+      {
+        dashboards.map((item) => (
+          <li class="border-b border-line last:border-b-0">
+            <a
+              href={item.href}
+              class="group grid gap-x-8 gap-y-3 py-7 md:grid-cols-[7rem_minmax(0,1fr)]"
+            >
+              <span class={`${meta} md:pt-[0.3125rem]`}>{item.meta}</span>
+
+              <div class="min-w-0">
+                <h2 class="font-title text-h2 text-ink-strong transition-colors group-hover:text-accent">
+                  {item.title}
+                </h2>
+                <p class="mt-2.5 max-w-[62ch] text-body text-ink-muted">
+                  {item.description}
+                </p>
+              </div>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </main>
+</Layout>
