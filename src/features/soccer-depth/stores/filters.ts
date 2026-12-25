@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import {
   DEFAULT_DEPTH_LOG,
   DEFAULT_DOMAIN,
+  DEFAULT_HIDDEN_VENUES,
   DRILL_HALF_WINDOW_MIN,
   type DepthDomain,
 } from "../shared/constants";
@@ -127,7 +128,11 @@ export const useFiltersStore = defineStore("filters", () => {
     const venues = gameStore.meta?.venues ?? [];
     venueOrder.value = defaultVenueOrder(venues);
     hiddenVenues.value = venues
-      .filter((venue) => venue.slug !== "all" && venue.low_data)
+      .filter(
+        (venue) =>
+          venue.slug !== "all" &&
+          (venue.low_data || DEFAULT_HIDDEN_VENUES.includes(venue.slug)),
+      )
       .map((venue) => venue.slug);
   }
 

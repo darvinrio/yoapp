@@ -471,6 +471,7 @@ export const TABLE_CHART = {
 
 // Filters / defaults
 export const DEFAULT_OUTCOME: Outcome = "home";
+export const DEFAULT_HIDDEN_VENUES: readonly string[] = ["magicmarkets"];
 export const GAME_QUERY_PARAM = "game";
 export const OUTCOME_QUERY_PARAM = "outcome";
 export const TIME_QUERY_PARAM = "t";
