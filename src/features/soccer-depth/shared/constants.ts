@@ -387,7 +387,7 @@ export const DEPTH_CHART = {
   yTickLabelOffset: -10,
   yAxisLabelOffset: 12,
   midGuide: {
-    color: THEME_COLORS.accent,
+    color: "var(--color-chart-mid)",
     opacity: 0.45,
     dash: "3 4",
     strokeWidth: 1,
