@@ -757,6 +757,9 @@ export const COMPARE_BOOKS = {
 export const COMPARE_HEATMAP = {
   width: 700,
   height: 200,
+  expandedWidth: 1400,
+  expandedHeight: 440,
+  dialogMaxWidth: "1400px",
   binCount: 101,
   autoPadCents: 8,
   alphaScale: 2.2,
@@ -772,6 +775,8 @@ export const COMPARE_HEATMAP_LABELS = {
   askLevels: "Ask levels",
   totalLevels: "Total levels",
   noValue: "—",
+  expand: "Expand",
+  dialogClose: "Close",
 } as const;
 
 // Comparison metric charts (T6)

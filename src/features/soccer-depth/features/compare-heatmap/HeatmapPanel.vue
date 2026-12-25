@@ -23,10 +23,21 @@ import {
 } from "../../charts/compareHeatmap";
 import { useCompareStore } from "../../stores/compare";
 
-const props = defineProps<{
-  panel: CompareHeatmapVenueData;
-  goalTimes: number[];
+const props = withDefaults(
+  defineProps<{
+    panel: CompareHeatmapVenueData;
+    goalTimes: number[];
+    showExpand?: boolean;
+    height?: number;
+  }>(),
+  { showExpand: true },
+);
+
+const emit = defineEmits<{
+  expand: [];
 }>();
+
+const displayHeight = computed(() => props.height ?? COMPARE_HEATMAP.height);
 
 const store = useCompareStore();
 const canvasRef = ref<HTMLCanvasElement | null>(null);
@@ -288,12 +299,44 @@ watch(() => props.panel.grid, draw, { flush: "post" });
         ><span :style="{ color: panel.color }">{{ panel.label }}</span>
         {{ COMPARE_HEATMAP_LABELS.titleSuffix }}</span
       >
-      <span class="heatmap-title-range">
-        {{ COMPARE_HEATMAP_LABELS.titleRange }} {{ lo }}¢ – {{ hi }}¢
+      <span class="heatmap-title-actions">
+        <span class="heatmap-title-range">
+          {{ COMPARE_HEATMAP_LABELS.titleRange }} {{ lo }}¢ – {{ hi }}¢
+        </span>
+        <button
+          v-if="showExpand"
+          type="button"
+          class="heatmap-expand-button"
+          aria-haspopup="dialog"
+          :aria-label="`${COMPARE_HEATMAP_LABELS.expand} ${panel.label} ${COMPARE_HEATMAP_LABELS.titleSuffix} chart`"
+          :title="COMPARE_HEATMAP_LABELS.expand"
+          @click="emit('expand')"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="14"
+            height="14"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
       </span>
     </h2>
     <div class="heatmap-body">
-      <div class="heatmap-y-labels" aria-hidden="true">
+      <div
+        class="heatmap-y-labels"
+        :style="{ height: `${displayHeight}px` }"
+        aria-hidden="true"
+      >
         <span v-for="(label, index) in yLabels" :key="`${index}-${label}`"
           >{{ label }}¢</span
         >
@@ -308,6 +351,7 @@ watch(() => props.panel.grid, draw, { flush: "post" });
         <canvas
           ref="canvasRef"
           class="heatmap-canvas"
+          :style="{ height: `${displayHeight}px` }"
           :width="panel.grid.width"
           :height="panel.grid.height"
           role="img"
@@ -372,9 +416,42 @@ watch(() => props.panel.grid, draw, { flush: "post" });
   color: var(--color-text-strong);
 }
 
+.heatmap-title-actions {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: var(--space-sm);
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .heatmap-title-range {
   flex: 0 0 auto;
   white-space: nowrap;
+}
+
+.heatmap-expand-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2xs);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition:
+    color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease;
+}
+
+.heatmap-expand-button svg {
+  display: block;
+}
+
+.heatmap-expand-button:hover {
+  border-color: var(--color-text);
+  color: var(--color-text);
 }
 
 .heatmap-body {
@@ -389,7 +466,6 @@ watch(() => props.panel.grid, draw, { flush: "post" });
   justify-content: space-between;
   flex: 0 0 v-bind("COMPARE_HEATMAP.labelWidth");
   width: v-bind("COMPARE_HEATMAP.labelWidth");
-  height: v-bind("`${COMPARE_HEATMAP.height}px`");
   color: var(--color-muted);
   font-family: var(--font-mono);
   font-size: var(--font-xs);
@@ -407,7 +483,6 @@ watch(() => props.panel.grid, draw, { flush: "post" });
 .heatmap-canvas {
   display: block;
   width: 100%;
-  height: v-bind("`${COMPARE_HEATMAP.height}px`");
 }
 
 .heatmap-halftime {

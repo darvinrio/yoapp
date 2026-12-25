@@ -63,6 +63,7 @@ export function buildCompareHeatmap(
   windowEnd: number,
   fullRange: boolean,
   width: number = COMPARE_HEATMAP.width,
+  height: number = COMPARE_HEATMAP.height,
 ): CompareHeatmapGrid {
   const start = Math.round(windowStart);
   const end = Math.round(windowEnd);
@@ -92,7 +93,7 @@ export function buildCompareHeatmap(
     lo,
     hi,
     width: safeWidth,
-    height: COMPARE_HEATMAP.height,
+    height: Math.max(1, Math.round(height)),
     bidColumns,
     askColumns,
     mids,
