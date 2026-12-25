@@ -15,12 +15,11 @@ import {
   SPEEDS,
 } from "../shared/constants";
 import { getBookIndex } from "../data/bookIndex";
-import { formatMid, isMinorEvent } from "../shared/compare";
+import { formatMid, getScoreStretches, isMinorEvent } from "../shared/compare";
 import {
   buildMatchClock,
   buildPhaseBands,
   buildPhaseMarkers,
-  buildScoreStretches,
   getGameOptions,
   getRouteHrefs,
 } from "../shared/matchTimeline";
@@ -164,7 +163,9 @@ const phaseMarkers = computed(() =>
   playback.duration <= 0 ? [] : buildPhaseMarkers(store.meta),
 );
 
-const scoreStretches = computed(() => buildScoreStretches(store.meta));
+const scoreStretches = computed(() =>
+  store.meta ? getScoreStretches(store.meta) : [],
+);
 
 const drillLabel = computed(() => {
   const event = filters.drilledEvent;
