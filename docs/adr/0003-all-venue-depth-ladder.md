@@ -64,8 +64,10 @@ depthCenter(aggregateRow, venueRows))`. Header = outcome title +
    bar: total width = `row.cumUsd` over the largest cumulative among the
    displayed rows (nearest 10 per side; clamped at 100% — a domain-wide max
    would crush touch rows to hairlines), partitioned by each venue's
-   cumulative-so-far USD share of `row.cumUsd`; hover tints the row and
-   brightens the segments (bar width unchanged); colour = segment colour at
+   cumulative-so-far USD share of `row.cumUsd`, ordered by venue list order
+   with the list-top venue rightmost (at the bar base, the right edge);
+   hover tints the row and brightens the segments (bar width unchanged);
+   colour = segment colour at
    `DEPTH_CHART.bandOpacity` (0.55, reused), `title` =
    `"{label} cum ${usd} ({pct}%)"`. Formatting reuses `formatCents` /
    `formatShares` / `formatUsd` from `charts/compareBook.ts`. Empty states

@@ -150,9 +150,21 @@ const bidCumSegments = computed(() =>
     : new Map<number, CumSegment[]>(),
 );
 
+const venueListIndex = computed(
+  () => new Map(visibleVenues.value.map((venue, i) => [venue.slug, i])),
+);
+
 function rowSegments(row: LadderRow, side: "bid" | "ask"): CumSegment[] {
   const map = side === "ask" ? askCumSegments.value : bidCumSegments.value;
-  return map.get(row.price) ?? row.segments;
+  const segments = map.get(row.price) ?? row.segments;
+  // Respect the venue list order: sort by list position, then reverse so the
+  // list-top venue renders rightmost — at the base (right edge) of the bar.
+  const byListOrder = [...segments].sort(
+    (a, b) =>
+      (venueListIndex.value.get(a.slug) ?? Number.POSITIVE_INFINITY) -
+      (venueListIndex.value.get(b.slug) ?? Number.POSITIVE_INFINITY),
+  );
+  return byListOrder.reverse();
 }
 
 /**
