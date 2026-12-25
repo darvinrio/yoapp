@@ -777,6 +777,8 @@ export const COMPARE_HEATMAP_LABELS = {
 // Comparison metric charts (T6)
 export const COMPARE_CHART = {
   height: 140,
+  expandedHeight: 440,
+  dialogMaxWidth: "1400px",
   margin: { left: 52, right: 6, top: 8, bottom: 22 },
   noLabelMarginBottom: 10,
   marksTop: 34,
@@ -821,6 +823,8 @@ export const COMPARE_CHART_LABELS = {
   cantFill: "✕ can’t fill",
   referencePrefix: "1 min before: ",
   sectionAria: "Metric charts",
+  expand: "Expand",
+  dialogClose: "Close",
 } as const;
 
 // Comparison export (T8)
