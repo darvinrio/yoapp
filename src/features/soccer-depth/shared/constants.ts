@@ -404,6 +404,9 @@ export const DEPTH_LADDER = {
   panelWidth: "340px",
   rowHeight: "18px",
   sideHeight: "216px",
+  // Bar widths scale to the largest cumulative among the nearest N rows per
+  // side (the visible pane window), clamped at 100% — mirrors compare ladder.
+  barScaleRows: 12,
 } as const;
 
 export const WALK_CHART = {

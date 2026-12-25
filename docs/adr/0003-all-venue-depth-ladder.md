@@ -60,9 +60,13 @@ xMin, xMax, mid?)` runs `levelsFromRow` per venue, groups by price (one
 depthCenter(aggregateRow, venueRows))`. Header = outcome title +
    aggregate mid + match clock (`outcomeLabel`/`formatClock`/`getPhaseTimes`,
    small duplication of chart helpers accepted). Each row's background is a
-   flex segment bar: width = segment `usd / row.usd`, colour = segment
-   colour at `DEPTH_CHART.bandOpacity` (0.55, reused), `title` =
-   `"{label} ${usd} ({pct}%)"`. Formatting reuses `formatCents` /
+   right-anchored flex segment bar sized like the compare ladder's intensity
+   bar: total width = `row.cumUsd` over the largest cumulative among the
+   nearest 12 rows per side (the visible pane window; clamped at 100% —
+   a domain-wide max would crush touch rows to hairlines), partitioned by
+   each venue's cumulative-so-far USD share of `row.cumUsd`; colour = segment colour at
+   `DEPTH_CHART.bandOpacity` (0.55, reused), `title` =
+   `"{label} cum ${usd} ({pct}%)"`. Formatting reuses `formatCents` /
    `formatShares` / `formatUsd` from `charts/compareBook.ts`. Empty states
    reuse `LABELS.depthEmptyLoading` / `depthEmptyNone`. Asks pane
    auto-scrolls to the bottom on update so the best ask stays anchored
@@ -94,7 +98,8 @@ buildDepthLadder(visibleRows, xMin, xMax, center)
   per venue levelsFromRow -> group by price -> segment per venue
   -> drop outside [xMin,xMax] -> accumulate cum* from touch -> order asks desc
 DepthLadder.vue: header (outcome, aggregate mid_c, clock) / asks pane /
-  mid divider / bids pane; segment bar width = segment.usd / row.usd
+  mid divider / bids pane; segment bar width = row.cumUsd / nearest-12 max
+  cumUsd (clamped 100%), segments = venue cumulative-so-far shares
 layout: .depth-row grid 1fr + 340px; <=900px single column (ladder below)
 ```
 

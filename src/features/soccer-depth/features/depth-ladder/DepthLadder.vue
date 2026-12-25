@@ -6,7 +6,6 @@ import {
   depthDomainRange,
   type DepthVenueInput,
   type LadderRow,
-  type VenueSegment,
 } from "../../charts/depth";
 import { formatCents, formatShares, formatUsd } from "../../charts/compareBook";
 import { getBookIndex } from "../../data/bookIndex";
@@ -110,12 +109,85 @@ function formatMidCents(value: number): string {
   return Number(core) === 0 ? "0¢" : `${core}¢`;
 }
 
-function segmentPct(segment: VenueSegment, row: LadderRow): number {
-  return row.usd > 0 ? (segment.usd / row.usd) * 100 : 0;
+interface CumSegment {
+  slug: string;
+  label: string;
+  color: string;
+  /** Cumulative USD from this venue up to and including this row. */
+  usd: number;
 }
 
-function segmentTitle(segment: VenueSegment, row: LadderRow): string {
-  return `${segment.label} ${formatUsd(segment.usd)} (${Math.round(segmentPct(segment, row))}%)`;
+/** Per-price cumulative venue totals, in touch-outward accumulation order. */
+function cumulativeSegments(rows: LadderRow[]): Map<number, CumSegment[]> {
+  const totals = new Map<string, CumSegment>();
+  const byPrice = new Map<number, CumSegment[]>();
+  for (const row of rows) {
+    for (const segment of row.segments) {
+      const total = totals.get(segment.slug) ?? {
+        slug: segment.slug,
+        label: segment.label,
+        color: segment.color,
+        usd: 0,
+      };
+      total.usd += segment.usd;
+      totals.set(segment.slug, total);
+    }
+    byPrice.set(
+      row.price,
+      Array.from(totals.values(), (total) => ({ ...total })),
+    );
+  }
+  return byPrice;
+}
+
+// Asks display far-to-near, so accumulate best-ask-first (reversed).
+const askCumSegments = computed(() =>
+  ladder.value
+    ? cumulativeSegments([...ladder.value.asks].reverse())
+    : new Map<number, CumSegment[]>(),
+);
+const bidCumSegments = computed(() =>
+  ladder.value
+    ? cumulativeSegments(ladder.value.bids)
+    : new Map<number, CumSegment[]>(),
+);
+
+function rowSegments(row: LadderRow, side: "bid" | "ask"): CumSegment[] {
+  const map = side === "ask" ? askCumSegments.value : bidCumSegments.value;
+  return map.get(row.price) ?? row.segments;
+}
+
+/**
+ * Bar scale like the compare ladder intensity (max cumulative over the
+ * displayed nearest rows, not the whole domain): largest cumUsd among the
+ * nearest `barScaleRows` rows on each side.
+ */
+const barScale = computed(() => {
+  const current = ladder.value;
+  if (!current) return 0;
+  const n = DEPTH_LADDER.barScaleRows;
+  let max = 0;
+  // Asks display far-to-near: nearest rows are the last n.
+  for (const row of current.asks.slice(-n))
+    if (row.cumUsd > max) max = row.cumUsd;
+  for (const row of current.bids.slice(0, n))
+    if (row.cumUsd > max) max = row.cumUsd;
+  return max > 0 ? max : current.maxCumUsd;
+});
+
+/** Bar length: row cumulative / nearest-window scale, clamped at 100%. */
+function barWidthPct(row: LadderRow): number {
+  return barScale.value > 0
+    ? Math.min(100, (row.cumUsd / barScale.value) * 100)
+    : 0;
+}
+
+function segmentPct(segment: CumSegment, row: LadderRow): number {
+  return row.cumUsd > 0 ? (segment.usd / row.cumUsd) * 100 : 0;
+}
+
+function segmentTitle(segment: CumSegment, row: LadderRow): string {
+  return `${segment.label} cum ${formatUsd(segment.usd)} (${Math.round(segmentPct(segment, row))}%)`;
 }
 
 const outcomeTitle = computed(() =>
@@ -174,9 +246,13 @@ const dividerMidLabel = computed(() => {
             :key="`ask-${row.price}`"
             class="ladder-row ladder-row-ask"
           >
-            <span class="segment-bar" aria-hidden="true">
+            <span
+              class="segment-bar"
+              aria-hidden="true"
+              :style="{ width: `${barWidthPct(row)}%` }"
+            >
               <span
-                v-for="segment in row.segments"
+                v-for="segment in rowSegments(row, 'ask')"
                 :key="segment.slug"
                 class="segment"
                 :title="segmentTitle(segment, row)"
@@ -205,9 +281,13 @@ const dividerMidLabel = computed(() => {
           :key="`bid-${row.price}`"
           class="ladder-row ladder-row-bid"
         >
-          <span class="segment-bar" aria-hidden="true">
+          <span
+            class="segment-bar"
+            aria-hidden="true"
+            :style="{ width: `${barWidthPct(row)}%` }"
+          >
             <span
-              v-for="segment in row.segments"
+              v-for="segment in rowSegments(row, 'bid')"
               :key="segment.slug"
               class="segment"
               :title="segmentTitle(segment, row)"
@@ -324,7 +404,9 @@ const dividerMidLabel = computed(() => {
 
 .segment-bar {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
   display: flex;
   overflow: hidden;
 }
