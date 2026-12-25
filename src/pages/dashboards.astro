@@ -1,0 +1,85 @@
+---
+import PageTitle from "../components/PageTitle.astro";
+import Layout from "../layouts/Layout.astro";
+
+const dashboards = [
+  {
+    href: "/soccer-depth/all-venue",
+    title: "All-venue match depth",
+    date: new Date("2026-12-24"),
+    description:
+      "Replay a full match across every venue — order-book depth, price walks, and metrics over time.",
+  },
+  {
+    href: "/soccer-depth/compare",
+    title: "Compare venues",
+    date: new Date("2026-12-24"),
+    description:
+      "Replay two venues side by side — order books, heatmaps, and metrics — and export the replay as MP4.",
+  },
+];
+
+// Assembled from the date's UTC parts instead of toLocaleDateString — same
+// as /blog — so the result is identical on every machine and in CI.
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+const formatDate = (date: Date) => {
+  const month = MONTHS[date.getUTCMonth()];
+  return `${month} ${date.getUTCDate()}, ${date.getUTCFullYear()}`;
+};
+
+// Same meta level as /blog: mono, --text-meta, faint ink.
+const meta = "font-mono text-meta uppercase tracking-[0.12em] text-ink-faint";
+---
+
+<Layout
+  title="Dashboards"
+  description="Interactive dashboards from Yonas's soccer-depth work."
+>
+  <main id="main-content" tabindex="-1" class="container-max px-4 py-12">
+    <PageTitle title="Dashboards" backHref="/" />
+
+    <!-- Same row layout as /blog: a date gutter and the entry beside it,
+         hairline spanning the full content width. -->
+    <ul class="flex flex-col">
+      {
+        dashboards.map((item) => (
+          <li class="border-b border-line last:border-b-0">
+            <a
+              href={item.href}
+              class="group grid gap-x-8 gap-y-3 py-7 md:grid-cols-[7rem_minmax(0,1fr)]"
+            >
+              <time
+                class={`${meta} md:pt-[0.3125rem]`}
+                datetime={item.date.toISOString()}
+              >
+                {formatDate(item.date)}
+              </time>
+
+              <div class="min-w-0">
+                <h2 class="font-title text-h2 text-ink-strong transition-colors group-hover:text-accent">
+                  {item.title}
+                </h2>
+                <p class="mt-2.5 max-w-[62ch] text-body text-ink-muted">
+                  {item.description}
+                </p>
+              </div>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </main>
+</Layout>

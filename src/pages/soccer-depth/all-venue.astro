@@ -1,0 +1,15 @@
+---
+import Layout from "../../layouts/Layout.astro";
+import { AllVenuePage } from "../../features/soccer-depth";
+---
+
+<Layout
+  title="All-venue match depth"
+  description="All-venue soccer match depth visualizer."
+>
+  <main id="main-content" tabindex="-1">
+    <div class="soccer-depth-root w-full" data-soccer-depth-root>
+      <AllVenuePage client:only="vue" />
+    </div>
+  </main>
+</Layout>

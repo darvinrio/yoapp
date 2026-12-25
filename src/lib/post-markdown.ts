@@ -1,4 +1,5 @@
-import { getImage, type ImageMetadata } from "astro:assets";
+import { getImage } from "astro:assets";
+import type { ImageMetadata } from "astro";
 import type { CollectionEntry } from "astro:content";
 
 // A post's markdown, as text.

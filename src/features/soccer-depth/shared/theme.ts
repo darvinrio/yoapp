@@ -1,0 +1,287 @@
+import {
+  LAYOUT,
+  MOTION,
+  PLAYBACK_LAYOUT,
+  SPACING,
+  TABLE_CHART,
+  THEME_MUTED_DIM,
+  THEME_PALETTES,
+  TIMELINE_LAYOUT,
+  TIMELINE_SLIDER,
+  TOP_BAR,
+  TYPOGRAPHY,
+  VENUE_LIST,
+  WALK_CHART,
+  WARNINGS,
+  themeTints,
+  themeVenueColors,
+  type ThemeMode,
+} from "./constants";
+
+/**
+ * Map design tokens from shared/constants.ts to CSS custom properties applied
+ * on the feature root only (see applyTheme). Components reference only the
+ * variables, so editing a constant restyles the app.
+ */
+export function themeCssVars(mode: ThemeMode): Record<string, string> {
+  const palette = THEME_PALETTES[mode];
+  const tints = themeTints(palette);
+  const venueColors = themeVenueColors(palette);
+  const vars: Record<string, string> = {
+    "--color-bg": palette.bg,
+    "--color-rail": palette.bg,
+    "--color-panel": palette.card,
+    "--color-panel-raised": palette.bg,
+    "--color-panel-inset": palette.bg,
+    "--color-text": palette.fg,
+    "--color-text-strong": palette.fg,
+    "--color-muted": palette.mut,
+    "--color-muted-dim": THEME_MUTED_DIM,
+    "--color-grid": palette.grid,
+    "--color-border": palette.line,
+    "--color-hairline": palette.line,
+    "--color-bid": palette.bid,
+    "--color-ask": palette.ask,
+    "--color-bid-text": palette.bidText,
+    "--color-ask-text": palette.askText,
+    "--color-accent": palette.bidText,
+    "--color-on-accent": palette.onAccent,
+    "--color-chart-ask": palette.ask,
+    "--color-chart-mid": palette.fg,
+    "--color-chart-bid": palette.bid,
+
+    "--tint-selection": tints.selection,
+    "--tint-row-hover": tints.rowHover,
+    "--tint-active-row": tints.activeRow,
+    "--tint-warning-row": tints.warningRow,
+    "--tint-chip": tints.chip,
+
+    "--timeline-phase-pre": palette.phasePrePost,
+    "--timeline-phase-first-half": palette.phaseHalf,
+    "--timeline-phase-half-time": palette.phasePrePost,
+    "--timeline-phase-second-half": palette.phaseHalf,
+    "--timeline-phase-post": palette.phasePrePost,
+    "--timeline-score-draw": palette.scoreDraw,
+    "--timeline-score-lead": palette.scoreLead,
+    "--timeline-score-draw-text": palette.scoreDrawText,
+    "--timeline-score-lead-text": palette.scoreLeadText,
+    "--timeline-track": palette.track,
+    "--timeline-fill": palette.fg,
+
+    "--marker-goal": palette.fg,
+    "--marker-yellow": palette.markerYellow,
+    "--marker-red": palette.ask,
+    "--marker-other": palette.mut,
+
+    "--font-family": TYPOGRAPHY.fontFamily,
+    "--font-heading": TYPOGRAPHY.fontFamily,
+    "--font-mono": TYPOGRAPHY.fontFamilyMono,
+    "--font-root": TYPOGRAPHY.rootFontSize,
+    "--font-stretch-condensed": TYPOGRAPHY.stretch.condensed,
+    "--font-stretch-normal": TYPOGRAPHY.stretch.normal,
+    "--font-xs": TYPOGRAPHY.sizes.xs,
+    "--font-sm": TYPOGRAPHY.sizes.sm,
+    "--font-md": TYPOGRAPHY.sizes.md,
+    "--font-base": TYPOGRAPHY.sizes.base,
+    "--font-lg": TYPOGRAPHY.sizes.lg,
+    "--font-xl": TYPOGRAPHY.sizes.xl,
+    "--font-title": TYPOGRAPHY.sizes.title,
+    "--font-brand": TYPOGRAPHY.sizes.brand,
+    "--font-score": TYPOGRAPHY.sizes.score,
+    "--font-clock": TYPOGRAPHY.sizes.clock,
+    "--font-mid": TYPOGRAPHY.sizes.mid,
+    "--font-readout": TYPOGRAPHY.sizes.readout,
+    "--weight-normal": String(TYPOGRAPHY.weights.normal),
+    "--weight-medium": String(TYPOGRAPHY.weights.medium),
+    "--weight-semibold": String(TYPOGRAPHY.weights.semibold),
+    "--weight-bold": String(TYPOGRAPHY.weights.bold),
+    "--leading-tight": String(TYPOGRAPHY.lineHeights.tight),
+    "--leading-snug": String(TYPOGRAPHY.lineHeights.snug),
+    "--leading-normal": String(TYPOGRAPHY.lineHeights.normal),
+    "--tracking-tight": TYPOGRAPHY.letterSpacing.tight,
+    "--tracking-normal": TYPOGRAPHY.letterSpacing.normal,
+    "--tracking-wide": TYPOGRAPHY.letterSpacing.wide,
+    "--tracking-wider": TYPOGRAPHY.letterSpacing.wider,
+
+    "--space-3xs": SPACING["3xs"],
+    "--space-2xs": SPACING["2xs"],
+    "--space-xs": SPACING.xs,
+    "--space-sm": SPACING.sm,
+    "--space-md": SPACING.md,
+    "--space-lg": SPACING.lg,
+    "--space-xl": SPACING.xl,
+    "--space-2xl": SPACING["2xl"],
+    "--space-3xl": SPACING["3xl"],
+
+    "--motion-fast": MOTION.fast,
+    "--motion-reduced": MOTION.reduced,
+
+    "--left-pane-width": LAYOUT.leftPaneWidth,
+    "--console-inset": LAYOUT.consoleInset,
+    "--rail-padding-x": LAYOUT.railPaddingX,
+    "--rail-padding-y": LAYOUT.railPaddingY,
+    "--rail-section-padding-y": LAYOUT.railSectionPaddingY,
+    "--brand-tagline-max-width": LAYOUT.brandTaglineMaxWidth,
+    "--notes-padding-x": LAYOUT.notesPaddingX,
+    "--notes-padding-y": LAYOUT.notesPaddingY,
+    "--pane-gap": LAYOUT.paneGap,
+    "--pane-padding": LAYOUT.panePadding,
+    "--radius": LAYOUT.radius,
+    "--radius-sm": LAYOUT.radiusSm,
+    "--radius-xs": LAYOUT.radiusXs,
+    "--radius-pill": LAYOUT.radiusPill,
+    "--border-width": LAYOUT.borderWidth,
+    "--hairline-width": LAYOUT.hairlineWidth,
+    "--control-height": LAYOUT.controlHeight,
+    "--touch-target-size": LAYOUT.touchTargetSize,
+    "--play-button-size": LAYOUT.playButtonSize,
+    "--swatch-size": LAYOUT.swatchSize,
+    "--swatch-border-width": LAYOUT.swatchBorderWidth,
+    "--focus-outline-width": LAYOUT.focusOutlineWidth,
+    "--focus-outline-offset": LAYOUT.focusOutlineOffset,
+    "--disabled-opacity": String(LAYOUT.disabledOpacity),
+    "--sr-only-size": LAYOUT.srOnlySize,
+
+    "--playback-padding": PLAYBACK_LAYOUT.padding,
+    "--playback-gap": PLAYBACK_LAYOUT.gap,
+    "--playback-marker-lane-height": PLAYBACK_LAYOUT.markerLaneHeight,
+    "--playback-track-lane-height": PLAYBACK_LAYOUT.trackLaneHeight,
+    "--playback-band-top": PLAYBACK_LAYOUT.phaseBandTop,
+    "--playback-band-height": PLAYBACK_LAYOUT.phaseBandHeight,
+    "--playback-phase-label-lane-height": PLAYBACK_LAYOUT.phaseLabelLaneHeight,
+    "--playback-goal-size": PLAYBACK_LAYOUT.goalMarkerSize,
+    "--playback-goal-top": PLAYBACK_LAYOUT.goalMarkerTop,
+    "--playback-card-width": PLAYBACK_LAYOUT.cardMarkerWidth,
+    "--playback-card-height": PLAYBACK_LAYOUT.cardMarkerHeight,
+    "--playback-marker-radius": PLAYBACK_LAYOUT.markerRadius,
+    "--playback-thumb-size": PLAYBACK_LAYOUT.thumbSize,
+    "--playback-thumb-border-width": PLAYBACK_LAYOUT.thumbBorderWidth,
+    "--playback-phase-padding": PLAYBACK_LAYOUT.phaseMarkerPadding,
+    "--playback-clock-min-width": PLAYBACK_LAYOUT.clockMinWidth,
+    "--playback-clock-gap": PLAYBACK_LAYOUT.clockGap,
+    "--playback-drill-max-width": PLAYBACK_LAYOUT.drillChipMaxWidth,
+
+    "--timeline-slider-bubble-lane-height": TIMELINE_SLIDER.bubbleLaneHeight,
+    "--timeline-slider-band-label-lane-height":
+      TIMELINE_SLIDER.bandLabelLaneHeight,
+    "--timeline-slider-score-lane-height": TIMELINE_SLIDER.scoreLaneHeight,
+    "--timeline-slider-sticky-z-index": String(TIMELINE_SLIDER.stickyZIndex),
+
+    // --site-navbar-height is defined in style.css (61px mobile / 69px
+    // desktop, matching the site navbar in each layout), not here.
+    "--top-bar-height": TOP_BAR.height,
+    "--top-bar-mobile-sticky-height": TOP_BAR.mobileStickyHeight,
+    "--top-bar-padding-x": TOP_BAR.paddingX,
+    "--top-bar-padding-y": TOP_BAR.paddingY,
+    "--top-bar-gap": TOP_BAR.gap,
+    "--top-bar-game-max-width": TOP_BAR.gameMaxWidth,
+    "--top-bar-outcome-max-width": TOP_BAR.outcomeButtonMaxWidth,
+    "--top-bar-drill-lane-height": TOP_BAR.drillLaneHeight,
+
+    "--timeline-minute-width": TIMELINE_LAYOUT.minuteWidth,
+    "--timeline-tick-size": TIMELINE_LAYOUT.tickSize,
+    "--timeline-tick-radius": TIMELINE_LAYOUT.tickRadius,
+    "--timeline-row-gap": TIMELINE_LAYOUT.rowGap,
+
+    "--venue-swatch-width": VENUE_LIST.swatchWidth,
+    "--venue-swatch-height": VENUE_LIST.swatchHeight,
+    "--venue-badge-padding": VENUE_LIST.badgePadding,
+    "--venue-handle-tracking": VENUE_LIST.handleLetterSpacing,
+    "--venue-row-gap": VENUE_LIST.rowGap,
+
+    "--warnings-font-size": WARNINGS.fontSize,
+    "--warnings-rule-width": WARNINGS.itemRuleWidth,
+    "--warnings-item-padding-left": WARNINGS.itemPaddingLeft,
+    "--warnings-row-gap": WARNINGS.rowGap,
+    "--warnings-column-gap": WARNINGS.columnGap,
+
+    "--walk-header-padding": WALK_CHART.headerPadding,
+    "--walk-body-gap": WALK_CHART.bodyGap,
+    "--table-max-height": TABLE_CHART.maxHeight,
+    "--table-cell-padding": TABLE_CHART.cellPadding,
+    "--table-font-size": TABLE_CHART.fontSize,
+    "--table-header-font-size": TABLE_CHART.headerFontSize,
+    "--table-sticky-venue-width": TABLE_CHART.stickyFirstColumnWidth,
+    "--table-sticky-second-row-top": TABLE_CHART.stickyHeaderSecondRowTop,
+    "--table-row-hover": TABLE_CHART.rowHoverBackground,
+    "--table-header-bg": TABLE_CHART.headerBackground,
+    "--table-aggregate-bg": TABLE_CHART.aggregateBackground,
+    "--table-line-color": TABLE_CHART.lineColor,
+  };
+  for (const [slug, color] of Object.entries(venueColors)) {
+    vars[`--venue-${slug}`] = color;
+    vars[`--venue-${slug}-slip-light`] =
+      `color-mix(in srgb, ${color} ${mode === "light" ? 78 : 65}%, ${palette.card})`;
+    vars[`--venue-${slug}-slip-strong`] =
+      `color-mix(in srgb, ${color} 50%, ${palette.fg})`;
+  }
+  return vars;
+}
+
+/**
+ * Apply a palette to the feature root only. Never call this on
+ * `document.documentElement`: site chrome owns <html> tokens and the `.dark`
+ * class; writing feature vars there would leak into the whole site (T5).
+ */
+export function applyTheme(mode: ThemeMode, root: HTMLElement): void {
+  for (const [name, value] of Object.entries(themeCssVars(mode))) {
+    root.style.setProperty(name, value);
+  }
+  root.style.colorScheme = mode;
+  root.dataset.theme = mode;
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent<ThemeMode>("themechange", { detail: mode }),
+    );
+  }
+}
+
+/** Site theme mode: the blocking head script / DarkToggle own `html.dark`. */
+export function siteThemeMode(): ThemeMode {
+  return typeof document !== "undefined" &&
+    document.documentElement.classList.contains("dark")
+    ? "dark"
+    : "light";
+}
+
+/**
+ * Apply the site theme to the feature root now and whenever `html.dark`
+ * changes (DarkToggle). Returns a cleanup that disconnects the observer;
+ * callers invoke it on unmount. The class guard ignores unrelated <html>
+ * class changes (e.g. the display-font toggle) so `themechange` only fires
+ * on real light/dark switches.
+ */
+export function subscribeSiteTheme(root: HTMLElement): () => void {
+  let mode = siteThemeMode();
+  applyTheme(mode, root);
+  if (
+    typeof document === "undefined" ||
+    typeof MutationObserver === "undefined"
+  ) {
+    return () => {};
+  }
+  const observer = new MutationObserver(() => {
+    const next = siteThemeMode();
+    if (next !== mode) {
+      mode = next;
+      applyTheme(mode, root);
+    }
+  });
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+  return () => observer.disconnect();
+}
+
+export const SNAPSHOT_THEME_VARS: readonly string[] = Object.keys(
+  themeCssVars("light"),
+);
+
+/** Serialize the active theme variables for foreignObject snapshot overrides. */
+export function snapshotThemeCss(root: HTMLElement): string {
+  const computed = getComputedStyle(root);
+  return SNAPSHOT_THEME_VARS.map(
+    (name) => `${name}:${computed.getPropertyValue(name).trim()}`,
+  ).join(";");
+}
