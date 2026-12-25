@@ -44,7 +44,7 @@ export function themeCssVars(mode: ThemeMode): Record<string, string> {
     "--color-ask": palette.ask,
     "--color-bid-text": palette.bidText,
     "--color-ask-text": palette.askText,
-    "--color-accent": palette.fg,
+    "--color-accent": palette.bidText,
     "--color-on-accent": palette.onAccent,
     "--color-chart-ask": palette.ask,
     "--color-chart-mid": palette.fg,
