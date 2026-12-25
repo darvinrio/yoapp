@@ -30,7 +30,7 @@ export const GET: APIRoute = async ({ site }) => {
   const lines = [
     "# maybeYonas",
     "",
-    "> Analytics Engineer with 4 years of blockchain data experience. On-chain data, prediction markets, open research.",
+    "> Analytics Engineer with 5 years of blockchain data experience. On-chain data, prediction markets, open research.",
     "",
     "Analytics engineering, DeFi analytics research, and prediction-market forensics by Yonas (maybeYonas).",
     "",
