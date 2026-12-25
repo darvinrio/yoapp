@@ -399,6 +399,13 @@ export const DEPTH_CHART = {
   emptyMinHeight: "360px",
 } as const;
 
+// All-venue depth ladder (spec 013): per-price venue breakdown beside DepthChart.
+export const DEPTH_LADDER = {
+  panelWidth: "340px",
+  rowHeight: "18px",
+  sideHeight: "216px",
+} as const;
+
 export const WALK_CHART = {
   height: 158,
   margin: { top: 10, right: 14, bottom: 26, left: 56 },
@@ -574,6 +581,13 @@ export const LABELS = {
   depthEmptyNone: "No order book data",
   depthLegendAggregate: "Aggregate",
   depthLegendMedian: "Pre-event median",
+  depthLadderTitlePrefix: "Order book",
+  depthLadderCaption: "visible venues",
+  depthLadderPriceColumn: "Price (¢)",
+  depthLadderSharesColumn: "Shares",
+  depthLadderUsdColumn: "USD",
+  depthLadderCumUsdColumn: "Cum USD",
+  depthLadderMidSuffix: "mid",
   walkEmptyLoading: "Loading order book…",
   walkEmptyNone: "No order book data",
   tableTitlePrefix: "Metrics at",

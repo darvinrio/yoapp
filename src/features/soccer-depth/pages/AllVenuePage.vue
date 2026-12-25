@@ -8,6 +8,7 @@ import {
   APP_TAGLINE,
   APP_TITLE,
   DEFAULT_OUTCOME,
+  DEPTH_LADDER,
   DEPTH_SECTION_LINKS,
   FOOTER_NOTE,
   LABELS,
@@ -37,6 +38,7 @@ import { usePlaybackStore } from "../stores/playback";
 import Timeline from "../features/timeline/Timeline.vue";
 import VenueList from "../features/venues/VenueList.vue";
 import DepthChart from "../features/depth-chart/DepthChart.vue";
+import DepthLadder from "../features/depth-ladder/DepthLadder.vue";
 import WalkCharts from "../features/walk-charts/WalkCharts.vue";
 import MetricsTable from "../features/metrics-table/MetricsTable.vue";
 import Warnings from "../features/warnings/Warnings.vue";
@@ -332,7 +334,10 @@ onBeforeUnmount(() => {
         </div>
       </RailDrawer>
       <section class="right-pane">
-        <DepthChart />
+        <div class="depth-row">
+          <DepthChart />
+          <DepthLadder />
+        </div>
         <WalkCharts />
         <MetricsTable />
       </section>
@@ -343,3 +348,17 @@ onBeforeUnmount(() => {
     </footer>
   </div>
 </template>
+
+<style scoped>
+.depth-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) v-bind("DEPTH_LADDER.panelWidth");
+  align-items: stretch;
+}
+
+@media (max-width: 900px) {
+  .depth-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>
