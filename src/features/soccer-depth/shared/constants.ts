@@ -403,10 +403,12 @@ export const DEPTH_CHART = {
 export const DEPTH_LADDER = {
   panelWidth: "340px",
   rowHeight: "18px",
-  sideHeight: "216px",
-  // Bar widths scale to the largest cumulative among the nearest N rows per
-  // side (the visible pane window), clamped at 100% — mirrors compare ladder.
-  barScaleRows: 12,
+  // sideHeight fits exactly levelsPerSide rows (10 × 18px) — no scrolling.
+  sideHeight: "180px",
+  // Only the nearest levelsPerSide levels per side (from the touch) are
+  // shown, within the chart X domain. Bar widths scale to the largest
+  // cumulative among displayed rows, clamped at 100% (compare-ladder style).
+  levelsPerSide: 10,
 } as const;
 
 export const WALK_CHART = {

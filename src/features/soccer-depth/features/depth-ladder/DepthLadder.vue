@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { computed } from "vue";
 import {
   buildDepthLadder,
   depthCenter,
@@ -25,8 +25,6 @@ import { usePlaybackStore } from "../../stores/playback";
 const gameStore = useGameStore();
 const playback = usePlaybackStore();
 const filters = useFiltersStore();
-
-const asksRef = ref<HTMLElement | null>(null);
 
 const meta = computed(() => gameStore.meta);
 const bookIndex = computed(() =>
@@ -94,14 +92,14 @@ const ladder = computed(() => {
   );
 });
 
-// Keep the best ask anchored just above the mid divider on every update.
-watch(
-  () => ladder.value?.asks,
-  () => {
-    const element = asksRef.value;
-    if (element) element.scrollTop = element.scrollHeight;
-  },
-  { flush: "post", immediate: true },
+// Only the nearest levelsPerSide levels per side (from the touch) display.
+// Cumulative values are computed over the full domain in the builder, so
+// truncating here does not change any row's cumShares/cumUsd.
+const displayedAsks = computed(() =>
+  ladder.value ? ladder.value.asks.slice(-DEPTH_LADDER.levelsPerSide) : [],
+);
+const displayedBids = computed(() =>
+  ladder.value ? ladder.value.bids.slice(0, DEPTH_LADDER.levelsPerSide) : [],
 );
 
 function formatMidCents(value: number): string {
@@ -159,20 +157,13 @@ function rowSegments(row: LadderRow, side: "bid" | "ask"): CumSegment[] {
 
 /**
  * Bar scale like the compare ladder intensity (max cumulative over the
- * displayed nearest rows, not the whole domain): largest cumUsd among the
- * nearest `barScaleRows` rows on each side.
+ * displayed rows, not the whole domain): largest cumUsd among displayed.
  */
 const barScale = computed(() => {
-  const current = ladder.value;
-  if (!current) return 0;
-  const n = DEPTH_LADDER.barScaleRows;
   let max = 0;
-  // Asks display far-to-near: nearest rows are the last n.
-  for (const row of current.asks.slice(-n))
+  for (const row of [...displayedAsks.value, ...displayedBids.value])
     if (row.cumUsd > max) max = row.cumUsd;
-  for (const row of current.bids.slice(0, n))
-    if (row.cumUsd > max) max = row.cumUsd;
-  return max > 0 ? max : current.maxCumUsd;
+  return max > 0 ? max : (ladder.value?.maxCumUsd ?? 0);
 });
 
 /** Bar length: row cumulative / nearest-window scale, clamped at 100%. */
@@ -239,17 +230,17 @@ const dividerMidLabel = computed(() => {
         <span>{{ LABELS.depthLadderCumUsdColumn }}</span>
       </div>
 
-      <div ref="asksRef" class="ladder-side ladder-asks">
+      <div class="ladder-side ladder-asks">
         <div class="ladder-asks-inner">
           <div
-            v-for="row in ladder?.asks ?? []"
+            v-for="row in displayedAsks"
             :key="`ask-${row.price}`"
             class="ladder-row ladder-row-ask"
           >
             <span
               class="segment-bar"
               aria-hidden="true"
-              :style="{ width: `${barWidthPct(row)}%` }"
+              :style="{ '--bar-w': `${barWidthPct(row)}%` }"
             >
               <span
                 v-for="segment in rowSegments(row, 'ask')"
@@ -277,14 +268,14 @@ const dividerMidLabel = computed(() => {
 
       <div class="ladder-side ladder-bids">
         <div
-          v-for="row in ladder?.bids ?? []"
+          v-for="row in displayedBids"
           :key="`bid-${row.price}`"
           class="ladder-row ladder-row-bid"
         >
           <span
             class="segment-bar"
             aria-hidden="true"
-            :style="{ width: `${barWidthPct(row)}%` }"
+            :style="{ '--bar-w': `${barWidthPct(row)}%` }"
           >
             <span
               v-for="segment in rowSegments(row, 'bid')"
@@ -407,13 +398,29 @@ const dividerMidLabel = computed(() => {
   top: 0;
   right: 0;
   bottom: 0;
+  width: var(--bar-w, 0%);
   display: flex;
   overflow: hidden;
+  transition: width var(--motion-fast) ease-out;
 }
 
 .segment {
   flex: none;
   height: 100%;
+  transition: filter var(--motion-fast) ease-out;
+}
+
+/* Hover: bar grows (~8% wider, capped at full row) and segments brighten. */
+.ladder-row:not(.ladder-head):hover {
+  background: var(--tint-row-hover);
+}
+
+.ladder-row:not(.ladder-head):hover .segment-bar {
+  width: min(100%, calc(var(--bar-w, 0%) + 8%));
+}
+
+.ladder-row:not(.ladder-head):hover .segment {
+  filter: brightness(1.2);
 }
 
 .ladder-side {

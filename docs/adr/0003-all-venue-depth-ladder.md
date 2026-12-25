@@ -20,7 +20,7 @@ Compare-page ladder (`OrderBookPanel.vue`) is per-venue and untouched.
 | ------------ | ------------------------------------------------------------------------------------------------------------- |
 | Breakdown    | Per-venue split - each row = sum over **visible** venues, segmented bar by venue USD share                    |
 | Total source | Sum of visible venues (matches stacked bands), **not** the `all` aggregate row; caption says "visible venues" |
-| Row scope    | Prices inside the chart's current X domain (`filters.depthDomain` via `depthDomainRange`)                     |
+| Row scope    | Nearest 10 levels per side from the touch, prices inside the chart's current X domain (`filters.depthDomain`) |
 | Columns      | Price (¢), Shares (level), USD (level), Cum USD (from touch) + venue segment bar                              |
 | Sync         | Same second (`playback.sliderValue` clamped like `DepthChart`), same venue visibility, same outcome           |
 | Visibility   | Always shown beside the chart on desktop; stacks below it ≤900px. No toggle in v1                             |
@@ -62,9 +62,11 @@ depthCenter(aggregateRow, venueRows))`. Header = outcome title +
    small duplication of chart helpers accepted). Each row's background is a
    right-anchored flex segment bar sized like the compare ladder's intensity
    bar: total width = `row.cumUsd` over the largest cumulative among the
-   nearest 12 rows per side (the visible pane window; clamped at 100% —
-   a domain-wide max would crush touch rows to hairlines), partitioned by
-   each venue's cumulative-so-far USD share of `row.cumUsd`; colour = segment colour at
+   displayed rows (nearest 10 per side; clamped at 100% — a domain-wide max
+   would crush touch rows to hairlines), partitioned by each venue's
+   cumulative-so-far USD share of `row.cumUsd`; hover grows the bar ~8%
+   (width transition, capped at 100%), tints the row, and brightens the
+   segments; colour = segment colour at
    `DEPTH_CHART.bandOpacity` (0.55, reused), `title` =
    `"{label} cum ${usd} ({pct}%)"`. Formatting reuses `formatCents` /
    `formatShares` / `formatUsd` from `charts/compareBook.ts`. Empty states
@@ -76,8 +78,9 @@ depthCenter(aggregateRow, venueRows))`. Header = outcome title +
    (`DEPTH_LADDER.panelWidth`); single column ≤900px with the ladder below
    the chart (border moves from left to top). `DepthChart` already measures
    its container (`ResizeObserver`), so no chart changes were needed.
-   Row height `18px` (`DEPTH_LADDER.rowHeight`), side panes `216px`
-   (`DEPTH_LADDER.sideHeight`, own scroll each).
+   Row height `18px` (`DEPTH_LADDER.rowHeight`), side panes `180px`
+   (`DEPTH_LADDER.sideHeight` = 10 rows × 18px, no scrolling; asks stay
+   bottom-anchored above the divider when fewer than 10 levels exist).
 6. **Stacking.** Branch `spec/013-all-venue-depth-ladder` is stacked on
    `spec/012-move-computations-to-python` (spec 011 PR #6 still open - the
    slice does not exist on `main`); the PR for 013 bases on
@@ -98,8 +101,9 @@ buildDepthLadder(visibleRows, xMin, xMax, center)
   per venue levelsFromRow -> group by price -> segment per venue
   -> drop outside [xMin,xMax] -> accumulate cum* from touch -> order asks desc
 DepthLadder.vue: header (outcome, aggregate mid_c, clock) / asks pane /
-  mid divider / bids pane; segment bar width = row.cumUsd / nearest-12 max
-  cumUsd (clamped 100%), segments = venue cumulative-so-far shares
+  mid divider / bids pane; display = nearest 10 levels/side; segment bar
+  width = row.cumUsd / displayed max cumUsd (clamped 100%), segments =
+  venue cumulative-so-far shares; hover grows bar ~8%
 layout: .depth-row grid 1fr + 340px; <=900px single column (ladder below)
 ```
 
@@ -140,8 +144,9 @@ layout: .depth-row grid 1fr + 340px; <=900px single column (ladder below)
   aggregate row.
 - Cum USD/Shares are domain-restricted cumulatives (decision 3), so they
   grow when the X range widens; row USD/Shares are always per-price levels.
-- Two independently scrolling panes; asks pane re-anchors to the best ask
-  on every update (by design), bids pane keeps scroll position per render.
+- Only the nearest 10 levels per side display (no scrolling); levels beyond
+  the 10th are reachable only via the chart, and widening the X range does
+  not add rows beyond 10/side.
 - Row → chart hover cross-highlight remains a possible follow-up (out of
   scope in v1); compare-page `OrderBookPanel` ladder is per-venue and
   intentionally not shared with this aggregated ladder.
