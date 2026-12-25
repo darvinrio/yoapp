@@ -8,12 +8,15 @@ import type { BookRow } from "../shared/types";
 
 export const MICROS_PER_DOLLAR = 1_000_000;
 export const MICROS_PER_CENT = 10_000;
+export const MICROS_PER_SHARE = 1_000_000;
 
 export type DepthSide = "bid" | "ask";
 
 export interface PriceLevel {
   /** Price in cents. */
   price: number;
+  /** Level size in shares. */
+  shares: number;
   /** Notional value in USD. */
   notional: number;
 }
@@ -80,7 +83,7 @@ export function levelsFromRow(
   if (!prices || !sizes) return [];
 
   const count = Math.min(prices.length, sizes.length);
-  const byPrice = new Map<number, number>();
+  const byPrice = new Map<number, { shares: number; notional: number }>();
 
   for (let i = 0; i < count; i += 1) {
     const priceMicros = Number(prices[i]);
@@ -89,14 +92,20 @@ export function levelsFromRow(
     if (priceMicros <= 0 || sizeMicros <= 0) continue;
 
     const price = priceMicros / MICROS_PER_CENT;
+    const shares = sizeMicros / MICROS_PER_SHARE;
     const notional =
       (priceMicros / MICROS_PER_DOLLAR) * (sizeMicros / MICROS_PER_DOLLAR);
-    byPrice.set(price, (byPrice.get(price) ?? 0) + notional);
+    const level = byPrice.get(price) ?? { shares: 0, notional: 0 };
+    level.shares += shares;
+    level.notional += notional;
+    byPrice.set(price, level);
   }
 
-  return Array.from(byPrice, ([price, notional]) => ({ price, notional })).sort(
-    (a, b) => a.price - b.price,
-  );
+  return Array.from(byPrice, ([price, level]) => ({
+    price,
+    shares: level.shares,
+    notional: level.notional,
+  })).sort((a, b) => a.price - b.price);
 }
 
 /**
@@ -231,6 +240,140 @@ export function buildDepthModel(
     maxY: Math.max(bid.maxY, ask.maxY, 0),
     maxLineY: Math.max(bid.maxLineY, ask.maxLineY, 0),
   };
+}
+
+/** One venue's contribution at one price. */
+export interface VenueSegment {
+  slug: string;
+  label: string;
+  color: string;
+  /** Shares contributed at this price. */
+  shares: number;
+  /** Notional USD contributed at this price. */
+  usd: number;
+}
+
+/** Aggregated ladder row at one price, summed over visible venues. */
+export interface LadderRow {
+  /** Price in cents. */
+  price: number;
+  /** Total shares at this price (sum over segments). */
+  shares: number;
+  /** Total USD at this price (sum over segments). */
+  usd: number;
+  /** Cumulative shares from the touch outward. */
+  cumShares: number;
+  /** Cumulative USD from the touch outward. */
+  cumUsd: number;
+  /** Per-venue contributions, in input venue order. */
+  segments: VenueSegment[];
+}
+
+export interface DepthLadder {
+  /** Display order: far ask first, best ask last (just above the mid). */
+  asks: LadderRow[];
+  /** Display order: best bid first (just below the mid). */
+  bids: LadderRow[];
+  /** Mid in cents, or null when no venue row carries one. */
+  mid: number | null;
+  /** Maximum cumUsd over displayed rows (0 when empty). */
+  maxCumUsd: number;
+}
+
+function buildLadderSide(
+  venues: DepthVenueInput[],
+  side: DepthSide,
+  xMin: number,
+  xMax: number,
+): LadderRow[] {
+  const byPrice = new Map<number, LadderRow>();
+  for (const venue of venues) {
+    for (const level of levelsFromRow(venue.row, side)) {
+      if (level.price < xMin || level.price > xMax) continue;
+      if (level.shares <= 0 || level.notional <= 0) continue;
+      let row = byPrice.get(level.price);
+      if (!row) {
+        row = {
+          price: level.price,
+          shares: 0,
+          usd: 0,
+          cumShares: 0,
+          cumUsd: 0,
+          segments: [],
+        };
+        byPrice.set(level.price, row);
+      }
+      row.segments.push({
+        slug: venue.slug,
+        label: venue.label,
+        color: venue.color,
+        shares: level.shares,
+        usd: level.notional,
+      });
+      row.shares += level.shares;
+      row.usd += level.notional;
+    }
+  }
+
+  // Accumulate from the touch: asks ascending, bids descending.
+  const rows = Array.from(byPrice.values()).sort((a, b) =>
+    side === "ask" ? a.price - b.price : b.price - a.price,
+  );
+  let cumShares = 0;
+  let cumUsd = 0;
+  for (const row of rows) {
+    cumShares += row.shares;
+    cumUsd += row.usd;
+    row.cumShares = cumShares;
+    row.cumUsd = cumUsd;
+  }
+  if (side === "ask") rows.reverse();
+  return rows;
+}
+
+/**
+ * Per-price ladder rows summed over the given (visible) venues, restricted
+ * to [xMin, xMax]. `mid` defaults to the mean venue mid; pass the aggregate
+ * mid explicitly when the caller has one.
+ */
+export function buildDepthLadder(
+  venues: DepthVenueInput[],
+  xMin: number,
+  xMax: number,
+  mid?: number | null,
+): DepthLadder {
+  const bids = buildLadderSide(venues, "bid", xMin, xMax);
+  const asks = buildLadderSide(venues, "ask", xMin, xMax);
+
+  let maxCumUsd = 0;
+  for (const row of asks) if (row.cumUsd > maxCumUsd) maxCumUsd = row.cumUsd;
+  for (const row of bids) if (row.cumUsd > maxCumUsd) maxCumUsd = row.cumUsd;
+
+  let resolvedMid: number | null;
+  if (mid !== undefined) {
+    resolvedMid =
+      mid != null && Number.isFinite(mid)
+        ? Math.min(100, Math.max(0, mid))
+        : null;
+  } else {
+    const mids = venues
+      .map((venue) => venue.row?.mid_c)
+      .filter(
+        (value): value is number => value != null && Number.isFinite(value),
+      );
+    resolvedMid =
+      mids.length > 0
+        ? Math.min(
+            100,
+            Math.max(
+              0,
+              mids.reduce((sum, value) => sum + value, 0) / mids.length,
+            ),
+          )
+        : null;
+  }
+
+  return { asks, bids, mid: resolvedMid, maxCumUsd };
 }
 
 export function depthDomainRange(
