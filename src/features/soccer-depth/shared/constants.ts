@@ -413,6 +413,8 @@ export const DEPTH_LADDER = {
 
 export const WALK_CHART = {
   height: 158,
+  expandedHeight: 440,
+  dialogMaxWidth: "1400px",
   margin: { top: 10, right: 14, bottom: 26, left: 56 },
   noLabelMarginBottom: 10,
   xTicks: 5,
@@ -595,6 +597,8 @@ export const LABELS = {
   depthLadderMidSuffix: "mid",
   walkEmptyLoading: "Loading order book…",
   walkEmptyNone: "No order book data",
+  walkExpand: "Expand",
+  walkDialogClose: "Close",
   tableTitlePrefix: "Metrics at",
   tableVenuesSuffix: "venues",
   tableEmptyLoading: "Loading order book…",

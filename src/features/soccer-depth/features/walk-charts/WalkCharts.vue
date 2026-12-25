@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, nextTick, ref } from "vue";
 import {
   buildWalkDatasets,
   type WalkMetricData,
@@ -102,6 +102,31 @@ function onSeek(sec: number): void {
   playback.syncTimeToUrl();
 }
 
+// Expanded chart: one shared dialog re-mounting the clicked WalkChart at
+// modal width/height, still bound to the same playback/dataset computeds.
+const dialogRef = ref<HTMLDialogElement | null>(null);
+const closeButtonRef = ref<HTMLButtonElement | null>(null);
+const expandedDataset = ref<WalkMetricData | null>(null);
+
+async function openExpanded(dataset: WalkMetricData): Promise<void> {
+  expandedDataset.value = dataset;
+  await nextTick();
+  dialogRef.value?.showModal();
+  closeButtonRef.value?.focus();
+}
+
+function closeExpanded(): void {
+  dialogRef.value?.close();
+}
+
+function onDialogClose(): void {
+  expandedDataset.value = null;
+}
+
+function onDialogClick(event: MouseEvent): void {
+  if (event.target === dialogRef.value) closeExpanded();
+}
+
 const labelledKeys = computed(() => {
   const keys = new Set<string>();
   const left = leftColumn.value.filter(
@@ -152,8 +177,60 @@ const gridDatasets = computed<WalkMetricData[]>(() => {
         :goal-times="goalTimes"
         :show-time-labels="stacked || labelledKeys.has(dataset.metric.key)"
         @seek="onSeek"
+        @expand="openExpanded(dataset)"
       />
     </div>
+
+    <dialog
+      ref="dialogRef"
+      class="walk-dialog"
+      :aria-label="
+        expandedDataset ? `${expandedDataset.metric.title} chart` : undefined
+      "
+      @click="onDialogClick"
+      @close="onDialogClose"
+    >
+      <div class="walk-dialog-bar">
+        <button
+          ref="closeButtonRef"
+          type="button"
+          class="walk-dialog-close"
+          :aria-label="LABELS.walkDialogClose"
+          :title="LABELS.walkDialogClose"
+          @click="closeExpanded"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M18 6 6 18M6 6l12 12"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
+      <WalkChart
+        v-if="expandedDataset"
+        :data="expandedDataset"
+        :current-t="currentT"
+        :n-seconds="nSeconds"
+        :range-start="playback.rangeStart"
+        :range-end="playback.rangeEnd"
+        :phases="phases"
+        :goal-times="goalTimes"
+        :height="WALK_CHART.expandedHeight"
+        :show-expand="false"
+        @seek="onSeek"
+      />
+    </dialog>
   </section>
 </template>
 
@@ -192,5 +269,54 @@ const gridDatasets = computed<WalkMetricData[]>(() => {
   margin: 0;
   color: var(--color-muted);
   font-size: var(--font-sm);
+}
+
+.walk-dialog {
+  /* Centered: preflight's `* { margin: 0 }` overrides the UA dialog's
+     `margin: auto` centering, so restore it and pin height to content. */
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  width: min(96vw, v-bind("WALK_CHART.dialogMaxWidth"));
+  max-width: 96vw;
+  max-height: 94dvh;
+  padding: 0;
+  overflow-y: auto;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+  color: var(--color-text);
+}
+
+.walk-dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+.walk-dialog-bar {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-sm) var(--space-md) 0;
+}
+
+.walk-dialog-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target-size);
+  height: var(--touch-target-size);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.walk-dialog-close svg {
+  display: block;
+}
+
+.walk-dialog-close:hover {
+  border-color: var(--color-accent);
+  background: var(--tint-active-row);
 }
 </style>
