@@ -387,7 +387,7 @@ export const DEPTH_CHART = {
   yTickLabelOffset: -10,
   yAxisLabelOffset: 12,
   midGuide: {
-    color: THEME_COLORS.accent,
+    color: "var(--color-chart-mid)",
     opacity: 0.45,
     dash: "3 4",
     strokeWidth: 1,
@@ -413,6 +413,8 @@ export const DEPTH_LADDER = {
 
 export const WALK_CHART = {
   height: 158,
+  expandedHeight: 440,
+  dialogMaxWidth: "1400px",
   margin: { top: 10, right: 14, bottom: 26, left: 56 },
   noLabelMarginBottom: 10,
   xTicks: 5,
@@ -469,6 +471,7 @@ export const TABLE_CHART = {
 
 // Filters / defaults
 export const DEFAULT_OUTCOME: Outcome = "home";
+export const DEFAULT_HIDDEN_VENUES: readonly string[] = ["magicmarkets"];
 export const GAME_QUERY_PARAM = "game";
 export const OUTCOME_QUERY_PARAM = "outcome";
 export const TIME_QUERY_PARAM = "t";
@@ -595,6 +598,8 @@ export const LABELS = {
   depthLadderMidSuffix: "mid",
   walkEmptyLoading: "Loading order book…",
   walkEmptyNone: "No order book data",
+  walkExpand: "Expand",
+  walkDialogClose: "Close",
   tableTitlePrefix: "Metrics at",
   tableVenuesSuffix: "venues",
   tableEmptyLoading: "Loading order book…",
@@ -752,6 +757,9 @@ export const COMPARE_BOOKS = {
 export const COMPARE_HEATMAP = {
   width: 700,
   height: 200,
+  expandedWidth: 1400,
+  expandedHeight: 440,
+  dialogMaxWidth: "1400px",
   binCount: 101,
   autoPadCents: 8,
   alphaScale: 2.2,
@@ -767,11 +775,15 @@ export const COMPARE_HEATMAP_LABELS = {
   askLevels: "Ask levels",
   totalLevels: "Total levels",
   noValue: "—",
+  expand: "Expand",
+  dialogClose: "Close",
 } as const;
 
 // Comparison metric charts (T6)
 export const COMPARE_CHART = {
   height: 140,
+  expandedHeight: 440,
+  dialogMaxWidth: "1400px",
   margin: { left: 52, right: 6, top: 8, bottom: 22 },
   noLabelMarginBottom: 10,
   marksTop: 34,
@@ -816,6 +828,8 @@ export const COMPARE_CHART_LABELS = {
   cantFill: "✕ can’t fill",
   referencePrefix: "1 min before: ",
   sectionAria: "Metric charts",
+  expand: "Expand",
+  dialogClose: "Close",
 } as const;
 
 // Comparison export (T8)

@@ -6,18 +6,39 @@ const dashboards = [
   {
     href: "/soccer-depth/all-venue",
     title: "All-venue match depth",
-    meta: "All venues",
+    date: new Date("2026-12-24"),
     description:
       "Replay a full match across every venue — order-book depth, price walks, and metrics over time.",
   },
   {
     href: "/soccer-depth/compare",
     title: "Compare venues",
-    meta: "2 venues",
+    date: new Date("2026-12-24"),
     description:
       "Replay two venues side by side — order books, heatmaps, and metrics — and export the replay as MP4.",
   },
 ];
+
+// Assembled from the date's UTC parts instead of toLocaleDateString — same
+// as /blog — so the result is identical on every machine and in CI.
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+const formatDate = (date: Date) => {
+  const month = MONTHS[date.getUTCMonth()];
+  return `${month} ${date.getUTCDate()}, ${date.getUTCFullYear()}`;
+};
 
 // Same meta level as /blog: mono, --text-meta, faint ink.
 const meta = "font-mono text-meta uppercase tracking-[0.12em] text-ink-faint";
@@ -30,8 +51,8 @@ const meta = "font-mono text-meta uppercase tracking-[0.12em] text-ink-faint";
   <main id="main-content" tabindex="-1" class="container-max px-4 py-12">
     <PageTitle title="Dashboards" backHref="/" />
 
-    <!-- Same row layout as /blog: a meta gutter (venue scope here, date there)
-         and the entry beside it, hairline spanning the full content width. -->
+    <!-- Same row layout as /blog: a date gutter and the entry beside it,
+         hairline spanning the full content width. -->
     <ul class="flex flex-col">
       {
         dashboards.map((item) => (
@@ -40,7 +61,12 @@ const meta = "font-mono text-meta uppercase tracking-[0.12em] text-ink-faint";
               href={item.href}
               class="group grid gap-x-8 gap-y-3 py-7 md:grid-cols-[7rem_minmax(0,1fr)]"
             >
-              <span class={`${meta} md:pt-[0.3125rem]`}>{item.meta}</span>
+              <time
+                class={`${meta} md:pt-[0.3125rem]`}
+                datetime={item.date.toISOString()}
+              >
+                {formatDate(item.date)}
+              </time>
 
               <div class="min-w-0">
                 <h2 class="font-title text-h2 text-ink-strong transition-colors group-hover:text-accent">

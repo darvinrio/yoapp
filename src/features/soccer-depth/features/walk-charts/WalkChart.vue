@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, useId } from "vue";
 import { scaleLinear } from "d3-scale";
 import {
   buildWalkPath,
@@ -41,12 +41,15 @@ const props = withDefaults(
     phases: PhaseTimes | null;
     goalTimes: number[];
     showTimeLabels?: boolean;
+    showExpand?: boolean;
+    height?: number;
   }>(),
-  { showTimeLabels: true },
+  { showTimeLabels: true, showExpand: true },
 );
 
 const emit = defineEmits<{
   seek: [sec: number];
+  expand: [];
 }>();
 
 const bodyRef = ref<HTMLElement | null>(null);
@@ -75,18 +78,24 @@ const margin = WALK_CHART.margin;
 const plotWidth = computed(() =>
   Math.max(10, bodyWidth.value - margin.left - margin.right),
 );
-const chartHeight = computed(() =>
-  props.showTimeLabels
-    ? WALK_CHART.height
-    : WALK_CHART.height - (margin.bottom - WALK_CHART.noLabelMarginBottom),
-);
+const chartHeight = computed(() => {
+  const baseHeight = props.height ?? WALK_CHART.height;
+  return props.showTimeLabels
+    ? baseHeight
+    : baseHeight - (margin.bottom - WALK_CHART.noLabelMarginBottom);
+});
 const plotHeight = computed(
   () =>
     chartHeight.value -
     margin.top -
     (props.showTimeLabels ? margin.bottom : WALK_CHART.noLabelMarginBottom),
 );
-const clipId = computed(() => `walk-clip-${props.data.metric.key}`);
+// Unique per instance: the expanded dialog mounts a second copy of the same
+// chart, and a duplicated clip id would clip it with the inline chart's rect.
+const instanceId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+const clipId = computed(
+  () => `walk-clip-${props.data.metric.key}-${instanceId}`,
+);
 
 const xDomain = computed<[number, number]>(() => {
   const start = Math.max(0, props.rangeStart);
@@ -390,16 +399,44 @@ function tickAnchor(index: number): "start" | "middle" | "end" {
   <article class="walk-chart">
     <header class="walk-header">
       <h3 class="walk-title">{{ data.metric.title }}</h3>
-      <span
-        class="walk-readout"
-        :class="{ missing: headText === '✕' }"
-        :title="headTitle"
-      >
-        <span class="walk-readout-label">{{
-          LABELS.depthLegendAggregate
-        }}</span>
-        {{ headText }}
-      </span>
+      <div class="walk-header-actions">
+        <span
+          class="walk-readout"
+          :class="{ missing: headText === '✕' }"
+          :title="headTitle"
+        >
+          <span class="walk-readout-label">{{
+            LABELS.depthLegendAggregate
+          }}</span>
+          {{ headText }}
+        </span>
+        <button
+          v-if="showExpand"
+          type="button"
+          class="walk-expand-button"
+          aria-haspopup="dialog"
+          :aria-label="`${LABELS.walkExpand} ${data.metric.title} chart`"
+          :title="LABELS.walkExpand"
+          @click="emit('expand')"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="14"
+            height="14"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
     </header>
 
     <div
@@ -650,6 +687,36 @@ function tickAnchor(index: number): "start" | "middle" | "end" {
   margin: 0;
   font-size: var(--font-md);
   font-weight: var(--weight-medium);
+  color: var(--color-text);
+}
+
+.walk-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.walk-expand-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2xs);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition:
+    color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease;
+}
+
+.walk-expand-button svg {
+  display: block;
+}
+
+.walk-expand-button:hover {
+  border-color: var(--color-text);
   color: var(--color-text);
 }
 

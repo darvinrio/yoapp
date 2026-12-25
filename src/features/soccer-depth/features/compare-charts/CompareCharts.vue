@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, nextTick, ref } from "vue";
 import {
+  COMPARE_CHART,
   COMPARE_CHART_LABELS,
   THEME_COLORS,
   VENUE_COLORS,
@@ -139,6 +140,49 @@ const goalTimes = computed(() =>
     .filter((event) => event.type === "GOAL")
     .map((event) => event.t_sec),
 );
+
+// Expanded chart: one shared dialog re-mounting the clicked MetricChart at
+// modal width/height, still bound to the same store/groups computeds.
+const dialogRef = ref<HTMLDialogElement | null>(null);
+const closeButtonRef = ref<HTMLButtonElement | null>(null);
+const expandedSelection = ref<{
+  rowKey: string;
+  venueKey: "a" | "b";
+} | null>(null);
+
+const expanded = computed(() => {
+  const selection = expandedSelection.value;
+  const current = groups.value;
+  if (!selection || !current) return null;
+  const group = current.groups.find(
+    (item) => item.rowDef.key === selection.rowKey,
+  );
+  const venue = group?.venues.find((item) => item.key === selection.venueKey);
+  if (!group || !venue) return null;
+  return { group, venue, rowAt: current.rowAt };
+});
+
+async function openExpanded(
+  rowKey: string,
+  venueKey: "a" | "b",
+): Promise<void> {
+  expandedSelection.value = { rowKey, venueKey };
+  await nextTick();
+  dialogRef.value?.showModal();
+  closeButtonRef.value?.focus();
+}
+
+function closeExpanded(): void {
+  dialogRef.value?.close();
+}
+
+function onDialogClose(): void {
+  expandedSelection.value = null;
+}
+
+function onDialogClick(event: MouseEvent): void {
+  if (event.target === dialogRef.value) closeExpanded();
+}
 </script>
 
 <template>
@@ -185,11 +229,68 @@ const goalTimes = computed(() =>
             groupIndex === groups.groups.length - 1 ||
             (stacked && venue.key === 'b')
           "
+          @expand="openExpanded(group.rowDef.key, venue.key)"
         />
       </div>
       <div class="ab-divider" aria-hidden="true" />
     </template>
     <p v-else class="charts-empty">{{ COMPARE_CHART_LABELS.na }}</p>
+
+    <dialog
+      ref="dialogRef"
+      class="compare-dialog"
+      :aria-label="
+        expanded
+          ? `${expanded.venue.panelLabel} ${expanded.group.rowDef.title} chart`
+          : undefined
+      "
+      @click="onDialogClick"
+      @close="onDialogClose"
+    >
+      <div class="compare-dialog-bar">
+        <button
+          ref="closeButtonRef"
+          type="button"
+          class="compare-dialog-close"
+          :aria-label="COMPARE_CHART_LABELS.dialogClose"
+          :title="COMPARE_CHART_LABELS.dialogClose"
+          @click="closeExpanded"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M18 6 6 18M6 6l12 12"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
+      <MetricChart
+        v-if="expanded"
+        :row-def="expanded.group.rowDef"
+        :venue-slug="expanded.venue.slug"
+        :panel-label="expanded.venue.panelLabel"
+        :venue-index="expanded.venue.venueIndex"
+        :row-at="expanded.rowAt"
+        :samples="expanded.venue.samples"
+        :domain="expanded.group.domain"
+        :window-start="store.windowStart"
+        :window-end="store.windowEnd"
+        :goal-times="goalTimes"
+        :ref-value="expanded.venue.refValue"
+        :height="COMPARE_CHART.expandedHeight"
+        :show-expand="false"
+      />
+    </dialog>
   </section>
 </template>
 
@@ -234,6 +335,55 @@ const goalTimes = computed(() =>
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2xl);
   background: var(--color-panel);
+}
+
+.compare-dialog {
+  /* Centered: preflight's `* { margin: 0 }` overrides the UA dialog's
+     `margin: auto` centering, so restore it and pin height to content. */
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  width: min(96vw, v-bind("COMPARE_CHART.dialogMaxWidth"));
+  max-width: 96vw;
+  max-height: 94dvh;
+  padding: 0;
+  overflow-y: auto;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-panel);
+  color: var(--color-text);
+}
+
+.compare-dialog::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+
+.compare-dialog-bar {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-sm) var(--space-md) 0;
+}
+
+.compare-dialog-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-target-size);
+  height: var(--touch-target-size);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.compare-dialog-close svg {
+  display: block;
+}
+
+.compare-dialog-close:hover {
+  border-color: var(--color-accent);
+  background: var(--tint-active-row);
 }
 
 .charts-empty {

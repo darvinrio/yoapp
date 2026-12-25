@@ -422,7 +422,7 @@ button.event-marker:focus-visible {
   );
   border: var(--playback-thumb-border-width) solid var(--color-bg);
   border-radius: var(--radius-pill);
-  background: var(--color-text);
+  background: var(--color-accent);
   -webkit-appearance: none;
   appearance: none;
   cursor: grab;
@@ -433,7 +433,7 @@ button.event-marker:focus-visible {
   height: var(--playback-thumb-size);
   border: var(--playback-thumb-border-width) solid var(--color-bg);
   border-radius: var(--radius-pill);
-  background: var(--color-text);
+  background: var(--color-accent);
   cursor: grab;
 }
 

@@ -102,11 +102,6 @@ const displayedBids = computed(() =>
   ladder.value ? ladder.value.bids.slice(0, DEPTH_LADDER.levelsPerSide) : [],
 );
 
-function formatMidCents(value: number): string {
-  const core = value.toFixed(1);
-  return Number(core) === 0 ? "0¢" : `${core}¢`;
-}
-
 interface CumSegment {
   slug: string;
   label: string;
@@ -201,11 +196,6 @@ const matchTime = computed(() =>
   formatClock(currentT.value, meta.value ? getPhaseTimes(meta.value) : null),
 );
 
-const headerMidLabel = computed(() => {
-  const mid = ladderRows.value.aggregateRow?.mid_c;
-  return mid != null && Number.isFinite(mid) ? formatMidCents(mid) : "—";
-});
-
 const dividerMidLabel = computed(() => {
   const mid = ladder.value?.mid;
   return mid != null && Number.isFinite(mid)
@@ -220,9 +210,7 @@ const dividerMidLabel = computed(() => {
       <h2 class="ladder-title">
         {{ LABELS.depthLadderTitlePrefix }} — {{ outcomeTitle }}
       </h2>
-      <div class="ladder-mid-row">
-        <span class="ladder-mid-label">{{ LABELS.depthMidLabel }}</span>
-        <span class="ladder-mid-value">{{ headerMidLabel }}</span>
+      <div class="ladder-header-row">
         <span class="ladder-meta">{{ matchTime }}</span>
       </div>
       <span class="ladder-caption">{{ LABELS.depthLadderCaption }}</span>
@@ -338,26 +326,11 @@ const dividerMidLabel = computed(() => {
   color: var(--color-text-strong);
 }
 
-.ladder-mid-row {
+.ladder-header-row {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-sm);
-}
-
-.ladder-mid-label {
-  font-size: var(--font-xs);
-  color: var(--color-muted);
-}
-
-.ladder-mid-value {
-  font-family: var(--font-mono);
-  font-size: var(--font-mid);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
-  line-height: var(--leading-tight);
-  letter-spacing: var(--tracking-tight);
-  color: var(--color-text-strong);
 }
 
 .ladder-meta,

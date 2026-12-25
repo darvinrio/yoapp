@@ -45,9 +45,15 @@ const props = withDefaults(
     goalTimes: number[];
     refValue: number | null;
     showTimeLabels?: boolean;
+    showExpand?: boolean;
+    height?: number;
   }>(),
-  { showTimeLabels: true },
+  { showTimeLabels: true, showExpand: true },
 );
+
+const emit = defineEmits<{
+  expand: [];
+}>();
 
 const store = useCompareStore();
 const containerRef = ref<HTMLElement | null>(null);
@@ -81,7 +87,9 @@ const bottomMargin = computed(() =>
   props.showTimeLabels ? margin.bottom : COMPARE_CHART.noLabelMarginBottom,
 );
 const height = computed(
-  () => COMPARE_CHART.height - (margin.bottom - bottomMargin.value),
+  () =>
+    (props.height ?? COMPARE_CHART.height) -
+    (margin.bottom - bottomMargin.value),
 );
 const hasMarks = computed(() => props.rowDef.series.some((s) => s.unfillable));
 const top = computed(() =>
@@ -406,6 +414,34 @@ function tickLabel(sec: number): string {
           >
         </span>
       </div>
+      <div class="chart-head-actions">
+        <button
+          v-if="showExpand"
+          type="button"
+          class="chart-expand-button"
+          aria-haspopup="dialog"
+          :aria-label="`${COMPARE_CHART_LABELS.expand} ${panelLabel} ${rowDef.title} chart`"
+          :title="COMPARE_CHART_LABELS.expand"
+          @click="emit('expand')"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="14"
+            height="14"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </button>
+      </div>
     </div>
 
     <div
@@ -639,6 +675,37 @@ function tickLabel(sec: number): string {
   .chart-head--stacked .chart-title {
     flex: 1 1 100%;
   }
+}
+
+.chart-head-actions {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  margin-left: auto;
+}
+
+.chart-expand-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2xs);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition:
+    color var(--motion-fast) ease,
+    border-color var(--motion-fast) ease;
+}
+
+.chart-expand-button svg {
+  display: block;
+}
+
+.chart-expand-button:hover {
+  border-color: var(--color-text);
+  color: var(--color-text);
 }
 
 .sr-only {

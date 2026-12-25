@@ -463,6 +463,16 @@ const caption = computed(() => {
   right: 0;
   bottom: 1px;
   opacity: 0.12;
+  transition: filter var(--motion-fast) ease-out;
+}
+
+/* Hover: row tint + brighter intensity only — bar width stays put. */
+.ladder-row:not(.ladder-head):hover {
+  background: var(--tint-row-hover);
+}
+
+.ladder-row:not(.ladder-head):hover .intensity {
+  filter: brightness(1.2);
 }
 
 .intensity-ask {
