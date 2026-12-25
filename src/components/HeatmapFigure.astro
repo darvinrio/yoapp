@@ -1,0 +1,146 @@
+---
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
+
+interface Props {
+  label: string;
+  stats: string;
+  image: ImageMetadata;
+  class?: string;
+  hidden?: boolean;
+  /** Carousel slides only: adds the data-opponent-slide / data-label hooks. */
+  slideLabel?: string;
+}
+
+const {
+  label,
+  stats,
+  image,
+  class: className,
+  hidden = false,
+  slideLabel,
+} = Astro.props;
+
+const slideAttrs = slideLabel
+  ? { "data-opponent-slide": true, "data-label": slideLabel }
+  : {};
+
+// Shared price axis (100¢ top, 0¢ bottom) for every venue plate.
+const AXIS_TICKS = ["100¢", "75¢", "50¢", "25¢", "0¢"];
+
+// Match-clock axis under every plate: kickoff, the three goals (score shown
+// after each) and half-time. Percentages are event seconds on the generator's
+// xAt mapping ((t - ko) / (ft - ko), ko=1800, ft=8583 in
+// liverpool-vs-tottenham/meta.json): goals t=3984/6074/7726, half_time_sec=4563.
+const X_AXIS_TICKS = [
+  { label: "KO", left: "0%" },
+  { label: "1-0", left: "32.2%" },
+  { label: "HT", left: "40.73%" },
+  { label: "1-1", left: "63.01%" },
+  { label: "2-1", left: "87.37%" },
+];
+const alt = `${label} Liverpool home-outcome order-book depth heatmap from kickoff to full time, teal bids below the mid price and red asks above.`;
+---
+
+<figure class={className} hidden={hidden} {...slideAttrs}>
+  <figcaption>
+    <span class="whitespace-nowrap text-body text-ink">
+      <span aria-hidden="true" class="venue-dot"></span>
+      {label}
+    </span>
+    <span class="mt-1.5 block font-mono text-meta text-ink-faint">{stats}</span>
+  </figcaption>
+  <div class="mt-1.5 flex gap-2">
+    <div class="flex shrink-0 flex-col">
+      <div
+        aria-hidden="true"
+        class="flex flex-1 flex-col justify-between py-0.5 text-right font-mono text-[0.65rem] leading-none text-ink-faint"
+      >
+        {AXIS_TICKS.map((tick) => <span>{tick}</span>)}
+      </div>
+      <div aria-hidden="true" class="mt-1 h-4"></div>
+    </div>
+    <div class="min-w-0 flex-1">
+      <div class="border border-line">
+        <Image
+          src={image}
+          width={840}
+          alt={alt}
+          class="block h-auto w-full"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <div
+        aria-hidden="true"
+        class="relative mt-1 h-4 font-mono text-[0.65rem] leading-none text-ink-faint"
+      >
+        {
+          X_AXIS_TICKS.map((tick, i) => (
+            <span
+              class={`absolute top-0 whitespace-nowrap ${i === 0 ? "left-0" : "-translate-x-1/2"}`}
+              style={i === 0 ? undefined : `left:${tick.left}`}
+            >
+              {tick.label}
+            </span>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</figure>
+
+<style>
+  /* Venue colours mirror THEME_PALETTES in
+     src/features/soccer-depth/shared/constants.ts (light, then dark) so the
+     plate reads as part of the dashboards it links to. The dot is the venue
+     colour. */
+  .venue-poly {
+    --venue: #2563eb;
+  }
+  .venue-hyper {
+    --venue: #b45309;
+  }
+  .venue-pascal {
+    --venue: #7c3aed;
+  }
+  .venue-predictfun {
+    --venue: #4d7c0f;
+  }
+  .venue-sxbet {
+    --venue: #475569;
+  }
+  .venue-magicmarkets {
+    --venue: #a21caf;
+  }
+  :global(.dark) .venue-poly {
+    --venue: #60a5fa;
+  }
+  :global(.dark) .venue-hyper {
+    --venue: #fbbf24;
+  }
+  :global(.dark) .venue-pascal {
+    --venue: #a78bfa;
+  }
+  :global(.dark) .venue-predictfun {
+    --venue: #a3e635;
+  }
+  :global(.dark) .venue-sxbet {
+    --venue: #94a3b8;
+  }
+  :global(.dark) .venue-magicmarkets {
+    --venue: #f0abfc;
+  }
+  /* Slide visibility needs to beat the block layout on the figure element. */
+  [data-opponent-slide][hidden] {
+    display: none;
+  }
+  .venue-dot {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-right: 0.5rem;
+    border-radius: 9999px;
+    background-color: var(--venue);
+  }
+</style>

@@ -9,7 +9,7 @@ const person = {
   name: "Yonas",
   alternateName: "maybeYonas",
   jobTitle: "Analytics Engineer",
-  description: "Analytics Engineer with 4 years of blockchain data experience.",
+  description: "Analytics Engineer with 5 years of blockchain data experience.",
   url: new URL("/", Astro.site).toString(),
   email: "mailto:todarvinrio@gmail.com",
   sameAs: [
@@ -29,7 +29,10 @@ const website = {
 };
 ---
 
-<Layout structuredData={[person, website]}>
+<Layout
+  description="Choosing your venue matters: Liverpool vs Tottenham depth across Polymarket, Hyperliquid, Pascal, PredictFun, SXBet and MagicMarkets — Hyperliquid's outcome book averaged $2.2k within 5¢ of mid vs Polymarket's $233k, and never filled a $1,000 sell in-play."
+  structuredData={[person, website]}
+>
   <!-- Same container and gutters as the navbar, footer and every other page,
        so the hero's left edge lines up with the wordmark above it. -->
   <main id="main-content" tabindex="-1" class="container-max px-4 py-12">
