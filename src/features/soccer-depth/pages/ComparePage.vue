@@ -16,12 +16,16 @@ import {
   THEME_COLORS,
   VENUE_COLORS,
 } from "../shared/constants";
-import { formatClock, formatMid, getCompareEvents } from "../shared/compare";
+import {
+  formatClock,
+  formatMid,
+  getCompareEvents,
+  getScoreStretches,
+} from "../shared/compare";
 import {
   buildMatchClock,
   buildPhaseBands,
   buildPhaseMarkers,
-  buildScoreStretches,
   getGameOptions,
   getRouteHrefs,
 } from "../shared/matchTimeline";
@@ -134,7 +138,9 @@ const markers = computed<TimelineMarker[]>(() => {
 
 const phaseMarkers = computed(() => buildPhaseMarkers(store.meta));
 
-const scoreStretches = computed(() => buildScoreStretches(store.meta));
+const scoreStretches = computed(() =>
+  store.meta ? getScoreStretches(store.meta) : [],
+);
 
 const playDisabled = computed(
   () => !store.meta || store.windowEnd <= store.windowStart,

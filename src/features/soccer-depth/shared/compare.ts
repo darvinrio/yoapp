@@ -14,28 +14,21 @@ export function clamp(value: number, min: number, max: number): number {
 }
 
 export function getPhaseTimes(meta: GameMeta): PhaseTimes | null {
-  const find = (type: string): number | null => {
-    const event = meta.events.find((item) => item.type === type);
-    return event ? event.t_sec : null;
-  };
-
-  const kickoff = find("FIRST_HALF_START");
-  const halfTime = find("FIRST_HALF_END");
-  const secondHalf = find("SECOND_HALF_START");
-  const fullTime = find("SECOND_HALF_END");
+  const { kickoff_sec, half_time_sec, second_half_sec, full_time_sec } =
+    meta.phases;
   if (
-    kickoff == null ||
-    halfTime == null ||
-    secondHalf == null ||
-    fullTime == null
+    kickoff_sec == null ||
+    half_time_sec == null ||
+    second_half_sec == null ||
+    full_time_sec == null
   ) {
     return null;
   }
   return {
-    kickoff,
-    halfTime,
-    secondHalf,
-    fullTime,
+    kickoff: kickoff_sec,
+    halfTime: half_time_sec,
+    secondHalf: second_half_sec,
+    fullTime: full_time_sec,
     lastSecond: meta.n_seconds - 1,
   };
 }
@@ -139,8 +132,8 @@ export interface CompareEventItem {
 }
 
 /**
- * Visible events in timeline order with marker shapes and running goal score.
- * The running score counts every goal in meta.events, in order.
+ * Visible events in timeline order with marker shapes and running goal score
+ * (from meta per-event home_score/away_score).
  */
 export function getCompareEvents(
   meta: GameMeta,
@@ -148,15 +141,9 @@ export function getCompareEvents(
 ): CompareEventItem[] {
   const maxT = Math.max(0, meta.n_seconds - 1);
   const items: CompareEventItem[] = [];
-  let home = 0;
-  let away = 0;
   meta.events.forEach((event, index) => {
-    let score: string | null = null;
-    if (event.type === "GOAL") {
-      if (event.side === "home") home += 1;
-      else if (event.side === "away") away += 1;
-      score = `${home}–${away}`;
-    }
+    const score =
+      event.type === "GOAL" ? `${event.home_score}–${event.away_score}` : null;
     if (!isEventShown(event, includeMinor, maxT)) return;
     const teamName =
       event.team_name ??
@@ -247,55 +234,24 @@ export interface CompareScoreStretch {
 
 /**
  * Score segments between kick-off and full time, split at each goal.
- * Running score counts goals in chronological order.
+ * Segments come from meta (score_stretches); colours/labels stay presentation.
  */
 export function getScoreStretches(meta: GameMeta): CompareScoreStretch[] {
-  const phases = getPhaseTimes(meta);
-  if (!phases) return [];
-  const goals = meta.events
-    .filter((event) => event.type === "GOAL")
-    .slice()
-    .sort((a, b) => a.t_sec - b.t_sec);
-  const stretches: CompareScoreStretch[] = [];
-  let home = 0;
-  let away = 0;
-  let from = phases.kickoff;
-  let index = 0;
-  const add = (to: number) => {
-    if (to <= from || to <= phases.kickoff || from >= phases.fullTime) return;
-    const start = Math.max(from, phases.kickoff);
-    const end = Math.min(to, phases.fullTime);
-    if (end <= start) return;
-    const label = `${home}–${away}`;
-    const isDraw = home === away;
-    stretches.push({
+  return meta.score_stretches.map((stretch, index) => {
+    const isDraw = stretch.home === stretch.away;
+    return {
       key: `score-${index}`,
-      from: start,
-      to: end,
-      home,
-      away,
-      label,
+      from: stretch.from_sec,
+      to: stretch.to_sec,
+      home: stretch.home,
+      away: stretch.away,
+      label: `${stretch.home}–${stretch.away}`,
       color: isDraw
         ? COMPARE_TIMELINE_COLORS.score.draw
         : COMPARE_TIMELINE_COLORS.score.lead,
       textColor: isDraw
         ? COMPARE_TIMELINE_COLORS.score.drawText
         : COMPARE_TIMELINE_COLORS.score.leadText,
-    });
-    index += 1;
-  };
-  for (const goal of goals) {
-    if (goal.t_sec < phases.kickoff) {
-      if (goal.side === "home") home += 1;
-      else if (goal.side === "away") away += 1;
-      continue;
-    }
-    if (goal.t_sec > phases.fullTime) break;
-    add(goal.t_sec);
-    if (goal.side === "home") home += 1;
-    else if (goal.side === "away") away += 1;
-    from = goal.t_sec;
-  }
-  add(phases.fullTime);
-  return stretches;
+    };
+  });
 }
