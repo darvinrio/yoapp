@@ -64,9 +64,8 @@ depthCenter(aggregateRow, venueRows))`. Header = outcome title +
    bar: total width = `row.cumUsd` over the largest cumulative among the
    displayed rows (nearest 10 per side; clamped at 100% — a domain-wide max
    would crush touch rows to hairlines), partitioned by each venue's
-   cumulative-so-far USD share of `row.cumUsd`; hover grows the bar ~8%
-   (width transition, capped at 100%), tints the row, and brightens the
-   segments; colour = segment colour at
+   cumulative-so-far USD share of `row.cumUsd`; hover tints the row and
+   brightens the segments (bar width unchanged); colour = segment colour at
    `DEPTH_CHART.bandOpacity` (0.55, reused), `title` =
    `"{label} cum ${usd} ({pct}%)"`. Formatting reuses `formatCents` /
    `formatShares` / `formatUsd` from `charts/compareBook.ts`. Empty states
@@ -103,7 +102,7 @@ buildDepthLadder(visibleRows, xMin, xMax, center)
 DepthLadder.vue: header (outcome, aggregate mid_c, clock) / asks pane /
   mid divider / bids pane; display = nearest 10 levels/side; segment bar
   width = row.cumUsd / displayed max cumUsd (clamped 100%), segments =
-  venue cumulative-so-far shares; hover grows bar ~8%
+  venue cumulative-so-far shares; hover = row tint + segment brighten
 layout: .depth-row grid 1fr + 340px; <=900px single column (ladder below)
 ```
 

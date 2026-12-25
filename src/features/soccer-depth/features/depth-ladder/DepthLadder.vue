@@ -401,7 +401,6 @@ const dividerMidLabel = computed(() => {
   width: var(--bar-w, 0%);
   display: flex;
   overflow: hidden;
-  transition: width var(--motion-fast) ease-out;
 }
 
 .segment {
@@ -410,13 +409,9 @@ const dividerMidLabel = computed(() => {
   transition: filter var(--motion-fast) ease-out;
 }
 
-/* Hover: bar grows (~8% wider, capped at full row) and segments brighten. */
+/* Hover: row tint + brighter segments only — bar width stays put. */
 .ladder-row:not(.ladder-head):hover {
   background: var(--tint-row-hover);
-}
-
-.ladder-row:not(.ladder-head):hover .segment-bar {
-  width: min(100%, calc(var(--bar-w, 0%) + 8%));
 }
 
 .ladder-row:not(.ladder-head):hover .segment {
